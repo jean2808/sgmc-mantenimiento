@@ -1286,11 +1286,11 @@
                 else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
                 else if (h.includes('INICIO') && cIdx < 12) colProgStart = cIdx;
                 else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
-                else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
-                else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 15) colRealEnd = cIdx;
-                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 12 && cIdx <= 18) colProgress = cIdx;
-                else if (h.includes('ESTADO') && cIdx >= 14 && cIdx <= 18) colStatus = cIdx;
-                else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 15 && cIdx <= 22) colResp = cIdx;
+                else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 13) colRealStart = cIdx;
+                else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 13) colRealEnd = cIdx;
+                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 14 && cIdx <= 16) colProgress = cIdx;
+                else if (h.includes('ESTADO') && cIdx >= 15 && cIdx <= 17) colStatus = cIdx;
+                else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 17 && cIdx <= 22) colResp = cIdx;
                 else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
                 else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
                 else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
@@ -1327,31 +1327,31 @@
 
             // Columna X = índice 23 (HH Programadas)
             const hhP = parseCleanHours(row[colHHP] !== '' ? row[colHHP] : row[23]);
-            const pStart = formatExcelDateCell(row[colProgStart]);
-            const pEnd = formatExcelDateCell(row[colProgEnd]);
-            const rawRealStart = formatExcelDateCell(row[colRealStart]);
-            const rawRealEnd = formatExcelDateCell(row[colRealEnd]);
-
-            // Filtrar títulos de sección/área del Excel (ej. "PLANTA", "CHANCADO", "MOLIENDA", etc.)
-            const hasValidOt = otRaw !== '' && !['PENDIENTE', 'SIN OT', 'S/OT', 'NO PROGRAMADA', '-', 'N/A', 'NA'].includes(upOt);
-            const hasValidTag = tagRaw !== '' && !['SIN TAG', 'S/TAG', '-', 'N/A', 'NA'].includes(tagRaw.toUpperCase());
-            const isSingleWordSectionTitle = !hasValidOt && !hasValidTag && hhP === 0 && !pStart && desc.split(/\s+/).length <= 3;
-            if (isSingleWordSectionTitle) continue;
-            if (!hasValidOt && !hasValidTag && hhP === 0 && !pStart && !rawRealStart) continue;
-
-            // Lectura de avance y ejecución real ya cargados en el Excel (Cols M, N, O, P, R, Y, Z, AA, AK, AO)
-            const rawProgCell = row[colProgress] !== '' && row[colProgress] !== undefined ? row[colProgress] : row[14];
+            // Lectura estricta de avance real (Columna O = índice 14) y Estado (Columna AK = índice 36)
+            // Evitar leer seriales de fechas de Excel (> 100) como porcentaje de avance
+            const rawProgCell = row[colProgress] !== undefined ? row[colProgress] : row[14];
             const statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : (row[36] || '')).trim().toUpperCase();
             const statusCellP = String(row[colStatus] !== undefined ? row[colStatus] : (row[15] || '')).trim().toUpperCase();
-            const statusCell = statusCellAK || statusCellP;
 
-            // Si la celda % Avance (Col O) tiene un número explícito (incluyendo 0), respetarlo estrictamente
             let progress = 0;
-            const hasExplicitNumericProgress = rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '' && !isNaN(parseFloat(String(rawProgCell).replace('%', '').replace(',', '.').trim()));
-            if (hasExplicitNumericProgress) {
-              progress = parseProgressCell(rawProgCell, '');
+            let parsedNum = NaN;
+            if (rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '') {
+              parsedNum = typeof rawProgCell === 'number'
+                ? rawProgCell
+                : parseFloat(String(rawProgCell).replace('%', '').replace(',', '.').trim());
+            }
+
+            if (!isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 100) {
+              // En Excel, 100% suele guardarse como 1 (decimal) o 100 (entero); 0% es 0
+              if (parsedNum > 0 && parsedNum <= 1) {
+                progress = Math.round(parsedNum * 100);
+              } else {
+                progress = Math.round(parsedNum);
+              }
+            } else if (statusCellAK === 'EJECUTADO' || statusCellAK === 'COMPLETADO' || statusCellP === 'EJECUTADO') {
+              progress = 100;
             } else {
-              progress = parseProgressCell('', statusCell);
+              progress = 0;
             }
 
             const responsible = String(row[colResp] || '').trim();
@@ -1366,7 +1366,7 @@
 
             const finalStatus = progress >= 100
               ? 'EJECUTADO'
-              : (progress > 0 || statusCell.includes('PROCESO') || hhRealExcel > 0)
+              : (progress > 0 || statusCellAK.includes('PROCESO') || statusCellP.includes('PROCESO') || hhRealExcel > 0)
                 ? 'EN PROCESO'
                 : 'PENDIENTE';
 
