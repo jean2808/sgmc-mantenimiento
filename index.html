@@ -35,244 +35,283 @@
   <div id="toast-container" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-sm z-[120] flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- ========================================================= -->
-  <!-- PANTALLA DE INICIO DE SESIÓN (LOGO ÚNICO Y ACCESO ORDENADO)-->
+  <!-- VISTA 1: INICIO DE SESIÓN                                 -->
   <!-- ========================================================= -->
-  <div id="login-view" class="min-h-screen flex items-center justify-center bg-slate-950 p-3 sm:p-6">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-5 sm:p-8">
-      <div class="flex flex-col items-center text-center mb-5">
-        <!-- Logo único SGMC (sin duplicados) -->
-        <div class="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center mb-2">
-          <img id="login-logo-img" src="logo.png" alt="Logo SGMC Mantenimiento"
-               class="w-full h-full object-contain drop-shadow-sm"
-               onerror="this.style.display='none'; document.getElementById('login-logo-fallback').classList.remove('hidden');" />
-          <div id="login-logo-fallback" class="hidden w-24 h-24 rounded-2xl bg-slate-900 text-amber-400 flex flex-col items-center justify-center font-black shadow-lg border-2 border-amber-500">
-            <span class="text-xl tracking-tight">SGMC</span>
-            <span class="text-[9px] text-white tracking-widest uppercase">Mantenimiento</span>
-          </div>
+  <div id="login-view" class="min-h-screen w-full flex items-center justify-center p-3 sm:p-6 bg-slate-100">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-white border-b border-slate-200 px-6 pt-6 pb-5 text-center">
+        <div class="mx-auto w-36 h-36 sm:w-40 sm:h-40 rounded-3xl bg-white border border-slate-200 shadow-sm flex items-center justify-center p-2 mb-3">
+          <img src="logo.png" alt="Logo SGMC Mantenimiento"
+            class="w-full h-full object-contain"
+            onerror="this.onerror=null; this.src='https://placehold.co/240x240/0f172a/f59e0b?text=SGMC';" />
         </div>
-        <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">SGMC · Mantenimiento</h1>
-        <p class="text-xs font-semibold text-slate-500 mt-0.5">Planta Beneficio Nueva · Control Semanal</p>
+        <p class="text-[11px] font-extrabold tracking-widest uppercase text-amber-600">PLANTA BENEFICIO NUEVA</p>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight mt-0.5 text-slate-900">Control de Mantenimiento Semanal</h1>
+        <p class="text-xs text-slate-500 mt-1">Reporte Diario de Campo, Control de HH y Seguimiento Operativo.</p>
       </div>
 
-      <form id="login-form" class="space-y-3.5">
+      <form id="login-form" class="p-5 sm:p-6 space-y-4">
         <div>
-          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Usuario</label>
-          <input id="login-username" type="text" required autocomplete="username" placeholder="Seleccione o escriba usuario"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:bg-white focus:border-slate-900 focus:outline-none" />
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Usuario</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input id="login-username" type="text" required autocomplete="username"
+              placeholder="Ej. planeamiento o supervisorelec"
+              class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-slate-900" />
+          </div>
         </div>
+
         <div>
-          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Contraseña</label>
-          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:bg-white focus:border-slate-900 focus:outline-none" />
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Contraseña</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input id="login-password" type="password" required autocomplete="current-password"
+              placeholder="••••••••"
+              class="w-full pl-10 pr-11 py-3 rounded-2xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-slate-900" />
+            <button type="button" onclick="togglePasswordVisibility()" title="Ver / Ocultar contraseña"
+              class="absolute right-3 top-2.5 p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+              <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
-        <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer">
           <i data-lucide="log-in" class="w-4 h-4 text-amber-400"></i>
           <span>Ingresar al Sistema</span>
         </button>
-      </form>
 
-      <!-- Selección rápida ordenada (solo coloca el usuario) -->
-      <div class="mt-5 pt-4 border-t border-slate-200">
-        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 text-center mb-2.5">Selección rápida de usuario</p>
-        <div class="space-y-2">
-          <button type="button" onclick="selectRoleUser('planeamiento')"
-            class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs cursor-pointer">
-            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
-            <span>Planeamiento</span>
-          </button>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" onclick="selectRoleUser('supervisorelec')"
-              class="py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 flex flex-col items-center justify-center cursor-pointer">
-              <span class="text-xs font-black">ELEC</span>
-              <span class="text-[9px] font-semibold text-amber-700">Eléctrico</span>
+        <div class="pt-3 border-t border-slate-100">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 text-center mb-2.5">Seleccionar Usuario Rápido</p>
+          <div class="space-y-2">
+            <button type="button" onclick="selectRoleUser('planeamiento')"
+              class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-extrabold text-slate-800 flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-slate-700"></i>
+              <span>Planeamiento</span>
             </button>
-            <button type="button" onclick="selectRoleUser('supervisorinst')"
-              class="py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 flex flex-col items-center justify-center cursor-pointer">
-              <span class="text-xs font-black">INST</span>
-              <span class="text-[9px] font-semibold text-emerald-700">Instrum.</span>
-            </button>
-            <button type="button" onclick="selectRoleUser('supervisoraac')"
-              class="py-2 px-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 flex flex-col items-center justify-center cursor-pointer">
-              <span class="text-xs font-black">AAC</span>
-              <span class="text-[9px] font-semibold text-sky-700">HVAC</span>
-            </button>
-            <button type="button" onclick="selectRoleUser('supervisorpg')"
-              class="py-2 px-1 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200 flex flex-col items-center justify-center cursor-pointer">
-              <span class="text-xs font-black">PG</span>
-              <span class="text-[9px] font-semibold text-orange-700">P. Grúa</span>
-            </button>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="selectRoleUser('supervisorelec')"
+                class="py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                <span class="text-[11px] font-black text-amber-900 leading-tight">ELEC</span>
+                <span class="text-[9px] font-semibold text-amber-700 leading-tight mt-0.5">Eléctrico</span>
+              </button>
+              <button type="button" onclick="selectRoleUser('supervisorinst')"
+                class="py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                <span class="text-[11px] font-black text-emerald-900 leading-tight">INST</span>
+                <span class="text-[9px] font-semibold text-emerald-700 leading-tight mt-0.5">Instrum.</span>
+              </button>
+              <button type="button" onclick="selectRoleUser('supervisoraac')"
+                class="py-2 px-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                <span class="text-[11px] font-black text-sky-900 leading-tight">AAC</span>
+                <span class="text-[9px] font-semibold text-sky-700 leading-tight mt-0.5">HVAC</span>
+              </button>
+              <button type="button" onclick="selectRoleUser('supervisorpg')"
+                class="py-2 px-1 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                <span class="text-[11px] font-black text-orange-900 leading-tight">PG</span>
+                <span class="text-[9px] font-semibold text-orange-700 leading-tight mt-0.5">P. Grúa</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- APLICACIÓN PRINCIPAL                                      -->
+  <!-- VISTA 2: APLICACIÓN PRINCIPAL                             -->
   <!-- ========================================================= -->
   <div id="app-view" class="hidden min-h-screen flex flex-col">
 
-    <!-- HEADER RESPONSIVO SIN RECORTES -->
-    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
-      <div class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <!-- Marca -->
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-xs">
-            <img src="logo.png" alt="SGMC" class="w-full h-full object-contain"
-                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-            <span class="hidden text-xs font-black text-slate-900">SGMC</span>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-black text-sm sm:text-base tracking-tight">SGMC · Mantenimiento</span>
-              <span id="role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">ROL</span>
+    <!-- BARRA SUPERIOR RESPONSIVA -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 p-1 shadow-xs border border-slate-700">
+              <img src="logo.png" alt="SGMC"
+                class="w-full h-full object-contain"
+                onerror="this.onerror=null; this.src='https://placehold.co/80x80/0f172a/f59e0b?text=SG';" />
             </div>
-            <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">Planta Beneficio Nueva</p>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-black text-sm sm:text-base tracking-tight truncate">SGMC · Mantenimiento</span>
+                <span id="role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0"></span>
+              </div>
+              <p id="header-subtitle" class="text-[11px] text-slate-400 truncate">Planta Beneficio Nueva</p>
+            </div>
           </div>
+
+          <button type="button" onclick="logout()"
+            class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Salir</span>
+          </button>
         </div>
 
-        <!-- Controles y Botón Salir 100% visibles -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800">
           <select id="week-selector" onchange="changeActiveWeek(this.value)"
-            class="px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold focus:outline-none cursor-pointer">
+            class="bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl px-2.5 py-2 focus:outline-none">
           </select>
 
-          <button id="btn-cloud-sync" onclick="openCloudSyncModal()"
-            class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <button type="button" onclick="syncAllFromCloud()" title="Sincronizar con Supabase"
+            class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
             <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i>
             <span id="cloud-status-label">Nube</span>
           </button>
 
-          <button id="btn-manage-users" onclick="openUserManagerModal()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold items-center gap-1 cursor-pointer">
+          <button id="btn-manage-users" type="button" onclick="openUserManagerModal()"
+            class="hidden px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold items-center gap-1.5 cursor-pointer">
             <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>Claves</span>
-          </button>
-
-          <button onclick="logout()"
-            class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            <span>Salir</span>
           </button>
         </div>
       </div>
     </header>
 
     <!-- CONTENIDO PRINCIPAL -->
-    <main class="flex-1 w-full max-w-[1440px] mx-auto px-2.5 sm:px-6 py-3 sm:py-6 space-y-4">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
 
-      <!-- ===================================================== -->
-      <!-- PANEL EXCLUSIVO PLANEAMIENTO                          -->
-      <!-- ===================================================== -->
-      <section id="planner-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:p-5 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <span class="text-[10px] font-black uppercase tracking-wider text-blue-600">Módulo de Planeamiento</span>
-            <h2 class="text-base sm:text-lg font-black text-slate-900">Control Semanal, Carga de Programa y Exportación</h2>
+      <!-- KPIs -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-xs">
+          <p class="text-[10px] sm:text-xs font-extrabold uppercase text-slate-400">OTs Programadas</p>
+          <p id="kpi-total" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">0</p>
+          <p id="kpi-week-caption" class="text-[11px] text-slate-500 mt-0.5 truncate">Semana activa</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-xs">
+          <p class="text-[10px] sm:text-xs font-extrabold uppercase text-emerald-600">Ejecutadas (100%)</p>
+          <p id="kpi-done" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1 font-mono">0</p>
+          <p id="kpi-done-pct" class="text-[11px] text-slate-500 mt-0.5">0% cumplimiento OTs</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-xs">
+          <p class="text-[10px] sm:text-xs font-extrabold uppercase text-amber-600">En Proceso / Pend.</p>
+          <p id="kpi-pending" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1 font-mono">0</p>
+          <p id="kpi-inprogress" class="text-[11px] text-slate-500 mt-0.5">0 en proceso</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 shadow-xs">
+          <p class="text-[10px] sm:text-xs font-extrabold uppercase text-blue-600">HH Prog. vs Reales</p>
+          <p id="kpi-hh-ratio" class="text-xl sm:text-2xl font-black text-blue-700 mt-1 font-mono">0 / 0</p>
+          <p id="kpi-hh-pct" class="text-[11px] text-slate-500 mt-0.5">0% HH ejecutadas</p>
+        </div>
+      </section>
+
+      <!-- PANEL EXCLUSIVO PLANEAMIENTO -->
+      <section id="planner-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-3.5 sm:p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="switchPlannerTab('summary')" id="ptab-summary"
+              class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer">
+              Resumen &amp; Curva S
+            </button>
+            <button onclick="switchPlannerTab('personnel')" id="ptab-personnel"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">
+              Personal
+            </button>
+            <button onclick="switchPlannerTab('history')" id="ptab-history"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">
+              Historial Semanas
+            </button>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Subir Excel Programa Semanal -->
-            <label class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-2 cursor-pointer">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-amber-400"></i>
+            <label class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-xs">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
               <span>Cargar Programa (.xlsx)</span>
-              <input id="excel-upload-input" type="file" accept=".xlsx,.xls" class="hidden" onchange="handleExcelUpload(event)" />
+              <input type="file" accept=".xlsx,.xls" onchange="handleExcelUpload(event)" class="hidden" />
             </label>
 
-            <!-- Exportar Excel Actualizado + Fotos ZIP -->
-            <button onclick="exportUpdatedExcelForWeek(activeWeekId)"
-              class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-2 cursor-pointer">
+            <button type="button" onclick="exportUpdatedExcelForWeek(activeWeekId)"
+              class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer">
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>Exportar Excel + Fotos (.zip)</span>
             </button>
 
-            <!-- Eliminar Semana Activa directamente -->
-            <button onclick="promptDeleteWeek(activeWeekId)" title="Eliminar semana actual"
-              class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onclick="promptDeleteWeek(activeWeekId)"
+              class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs cursor-pointer">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
               <span>Eliminar Semana</span>
             </button>
           </div>
         </div>
 
-        <!-- Sub-pestañas Planeamiento -->
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          <button id="ptab-summary" onclick="switchPlannerTab('summary')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer">Resumen & Curva S</button>
-          <button id="ptab-personnel" onclick="switchPlannerTab('personnel')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">Personal (Supervisores y Técnicos)</button>
-          <button id="ptab-history" onclick="switchPlannerTab('history')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">Historial por Semana y Área</button>
-        </div>
-
-        <!-- TAB 1: RESUMEN & CURVA S (HH PROGRAMADAS VS HH REALES) -->
-        <div id="planner-tab-summary" class="space-y-4">
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-            <!-- Tabla Comparativa HH Programadas vs HH Reales -->
-            <div class="xl:col-span-6 overflow-x-auto rounded-xl border border-slate-200">
+        <!-- TAB 1: RESUMEN + CURVA S -->
+        <div id="planner-tab-summary" class="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-4">
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 text-slate-600 font-extrabold uppercase text-[10px] border-b border-slate-200">
+                <thead class="bg-slate-100 text-slate-600 font-extrabold uppercase text-[10px]">
                   <tr>
                     <th class="px-3 py-2.5">Área</th>
                     <th class="px-2 py-2.5 text-center">OTs</th>
-                    <th class="px-2 py-2.5 text-right">HH Prog.</th>
-                    <th class="px-2 py-2.5 text-right">HH Reales</th>
-                    <th class="px-3 py-2.5 text-right">% Cump. HH</th>
+                    <th class="px-2 py-2.5 text-right">HH Prog</th>
+                    <th class="px-2 py-2.5 text-right">HH Real</th>
+                    <th class="px-3 py-2.5 text-right">% HH</th>
                   </tr>
                 </thead>
                 <tbody id="planner-area-table" class="divide-y divide-slate-100 font-semibold"></tbody>
               </table>
             </div>
 
-            <!-- Curva S Acumulada HH Programadas vs HH Reales -->
-            <div class="xl:col-span-6 bg-slate-50 rounded-xl border border-slate-200 p-3.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div>
-                  <h3 class="text-xs font-black uppercase text-slate-800">Curva S · HH Programadas vs. HH Reales</h3>
-                  <p class="text-[11px] text-slate-500">Acumulado semanal de ejecución en campo</p>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] font-bold">
-                  <span class="flex items-center gap-1 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>HH Prog.</span>
-                  <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>HH Reales</span>
-                </div>
+            <div id="ot-compliance-chart" class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5"></div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <h3 class="text-xs font-black uppercase text-slate-800">Curva S · HH Programadas vs HH Reales</h3>
+                <p id="scurve-subtitle" class="text-[11px] text-slate-500">Acumulado semanal</p>
               </div>
-              <div id="scurve-container" class="w-full overflow-x-auto"></div>
+              <div class="flex items-center gap-3 text-[10px] font-bold">
+                <span class="flex items-center gap-1 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Prog.</span>
+                <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Real</span>
+              </div>
             </div>
+            <div id="scurve-container" class="w-full overflow-x-auto"></div>
           </div>
         </div>
 
         <!-- TAB 2: PADRÓN DE PERSONAL (CON EDICIÓN DIRECTA Y EXPORTACIÓN REAL) -->
-        <div id="planner-tab-personnel" class="hidden space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div class="text-xs text-slate-600">
-              <span class="font-black text-slate-900">Padrón Oficial Activo:</span> Edita directamente el Cargo (<code class="font-mono">SUPERVISOR</code> / <code class="font-mono">TECNICO</code>), Especialidad o Datos sin borrar registros.
+        <div id="planner-tab-personnel" class="hidden p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-black uppercase text-slate-800">Padrón de Personal (Supervisores y Técnicos)</h3>
+              <p class="text-[11px] text-slate-500">Edita directamente el Cargo (TÉCNICO / SUPERVISOR), Especialidad o Datos y exporta tu lista actual.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="exportCurrentPersonnelExcel()"
-                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-                <span>Exportar Lista Actual (.xlsx)</span>
+              <button type="button" onclick="addNewPersonnelRow()"
+                class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Agregar Trabajador</span>
               </button>
-              <label class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i>
-                <span>Importar Lista (.xlsx)</span>
-                <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handlePersonnelUpload(event)" />
+
+              <label class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Importar Excel Personal</span>
+                <input type="file" accept=".xlsx,.xls" onchange="handlePersonnelUpload(event)" class="hidden" />
               </label>
-              <button onclick="addNewPersonnelRow()"
-                class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
-                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-                <span>+ Agregar</span>
+
+              <button type="button" onclick="exportCurrentPersonnelExcel()"
+                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Exportar Personal</span>
               </button>
             </div>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[420px]">
+          <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-96">
             <table class="w-full text-xs text-left">
-              <thead class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] sticky top-0 z-10 border-b border-slate-200">
+              <thead class="bg-slate-100 text-slate-600 font-extrabold uppercase text-[10px] sticky top-0">
                 <tr>
-                  <th class="px-2.5 py-2.5">DNI</th>
-                  <th class="px-2.5 py-2.5">Apellidos y Nombres</th>
-                  <th class="px-2.5 py-2.5">Puesto de Trabajo</th>
-                  <th class="px-2.5 py-2.5">Especialidad</th>
-                  <th class="px-2.5 py-2.5">Cargo Sistema</th>
-                  <th class="px-2.5 py-2.5 text-center">Acción</th>
+                  <th class="px-3 py-2.5">DNI</th>
+                  <th class="px-3 py-2.5">Apellidos y Nombres</th>
+                  <th class="px-3 py-2.5">Puesto</th>
+                  <th class="px-3 py-2.5">Especialidad</th>
+                  <th class="px-3 py-2.5">Cargo Sistema</th>
+                  <th class="px-2 py-2.5 text-center">Acción</th>
                 </tr>
               </thead>
               <tbody id="personnel-table-body" class="divide-y divide-slate-100"></tbody>
@@ -280,238 +319,178 @@
           </div>
         </div>
 
-        <!-- TAB 3: HISTORIAL DE SEMANAS (CON ELIMINAR) -->
-        <div id="planner-tab-history" class="hidden space-y-3">
+        <!-- TAB 3: HISTORIAL DE SEMANAS -->
+        <div id="planner-tab-history" class="hidden p-4">
           <div id="weeks-history-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
       </section>
 
-      <!-- ===================================================== -->
-      <!-- TARJETAS KPI (HH PROGRAMADAS VS HH REALES)            -->
-      <!-- ===================================================== -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-          <div class="flex items-center justify-between text-slate-500 text-[11px] font-extrabold uppercase">
-            <span>Total OTs</span>
-            <i data-lucide="clipboard-list" class="w-4 h-4 text-slate-700"></i>
-          </div>
-          <p id="kpi-total" class="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">0</p>
-          <p id="kpi-week-caption" class="text-[11px] text-slate-500 mt-0.5 truncate">Semana activa</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-          <div class="flex items-center justify-between text-emerald-700 text-[11px] font-extrabold uppercase">
-            <span>Ejecutadas (100%)</span>
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
-          </div>
-          <p id="kpi-done" class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 font-mono">0</p>
-          <p id="kpi-done-pct" class="text-[11px] text-emerald-600 font-bold mt-0.5">0% cumplimiento</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-          <div class="flex items-center justify-between text-amber-700 text-[11px] font-extrabold uppercase">
-            <span>En Proceso / Pend.</span>
-            <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
-          </div>
-          <p id="kpi-pending" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1 font-mono">0</p>
-          <p id="kpi-inprogress" class="text-[11px] text-slate-500 mt-0.5">0 en ejecución</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
-          <div class="flex items-center justify-between text-blue-700 text-[11px] font-extrabold uppercase">
-            <span>HH Prog. vs Reales</span>
-            <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-600"></i>
-          </div>
-          <p id="kpi-hh-ratio" class="text-lg sm:text-2xl font-black text-blue-700 mt-1 font-mono">0 / 0</p>
-          <p id="kpi-hh-pct" class="text-[11px] text-blue-600 font-bold mt-0.5">0% ejecutado</p>
-        </div>
-      </section>
-
-      <!-- ===================================================== -->
-      <!-- BARRA DE FILTROS Y BOTÓN + NO PROGRAMADA              -->
-      <!-- ===================================================== -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <!-- Filtro Especialidad -->
-          <div id="area-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <button onclick="setAreaFilter('ALL')" data-area="ALL" class="area-pill px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer">Todas</button>
-            <button onclick="setAreaFilter('ELEC')" data-area="ELEC" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">ELEC</button>
-            <button onclick="setAreaFilter('INST')" data-area="INST" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">INST</button>
-            <button onclick="setAreaFilter('AAC')" data-area="AAC" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">AAC</button>
-            <button onclick="setAreaFilter('PG')" data-area="PG" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">PG</button>
+      <!-- BARRA DE FILTROS + ACTIVIDAD NO PROGRAMADA -->
+      <section class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input id="search-input" type="text" oninput="renderActivitiesList()"
+              placeholder="Buscar OT, TAG, descripción o supervisor..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium focus:outline-none focus:border-slate-900" />
           </div>
 
-          <button onclick="openUnplannedModal()"
-            class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>+ No Programada</span>
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-          <div class="sm:col-span-8 relative">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="search-input" type="text" oninput="renderActivitiesList()" placeholder="Buscar por N° OT, TAG, equipo o descripción..."
-              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium focus:bg-white focus:border-slate-900 focus:outline-none" />
-          </div>
-          <div class="sm:col-span-4">
+          <div class="flex items-center gap-2">
             <select id="status-filter" onchange="renderActivitiesList()"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-bold text-slate-700 focus:bg-white focus:border-slate-900 focus:outline-none cursor-pointer">
+              class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
               <option value="ALL">Todos los estados</option>
-              <option value="PENDIENTE">Pendientes (0%)</option>
-              <option value="EN PROCESO">En Proceso (1% - 99%)</option>
+              <option value="PENDIENTE">Pendientes</option>
+              <option value="EN PROCESO">En Proceso</option>
               <option value="EJECUTADO">Ejecutados (100%)</option>
             </select>
+
+            <button type="button" onclick="openUnplannedModal()"
+              class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i>
+              <span>No Programada</span>
+            </button>
           </div>
+        </div>
+
+        <div id="area-filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="setAreaFilter('ALL')" data-area="ALL" class="area-pill px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer">Todas</button>
+          <button onclick="setAreaFilter('ELEC')" data-area="ELEC" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">ELEC</button>
+          <button onclick="setAreaFilter('INST')" data-area="INST" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">INST</button>
+          <button onclick="setAreaFilter('AAC')" data-area="AAC" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">AAC</button>
+          <button onclick="setAreaFilter('PG')" data-area="PG" class="area-pill px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer">PG</button>
         </div>
       </section>
 
-      <!-- ===================================================== -->
-      <!-- LISTADO DE ÓRDENES DE TRABAJO (OTs)                   -->
-      <!-- ===================================================== -->
+      <!-- LISTADO DE ÓRDENES DE TRABAJO -->
       <section id="activities-list" class="space-y-2.5 pb-10"></section>
 
     </main>
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL: REPORTE DIARIO DE AVANCE DE OT                     -->
+  <!-- MODAL: REPORTE DIARIO DE OT Y BITÁCORA                    -->
   <!-- ========================================================= -->
   <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-3xl h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-      <!-- Header Modal -->
-      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+    <div class="bg-white w-full sm:max-w-2xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 bg-slate-900 text-white flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span id="modal-ot-badge" class="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-mono text-xs font-black">OT 0000000</span>
-            <span id="modal-area-badge" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 text-[11px] font-bold">ELEC</span>
-            <span id="modal-status-badge" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">PENDIENTE</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="modal-ot-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-mono text-xs font-black">OT</span>
+            <span id="modal-area-badge" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">ELEC</span>
+            <span id="modal-status-badge" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">PENDIENTE</span>
           </div>
-          <h3 id="modal-ot-title" class="text-xs sm:text-sm font-bold text-slate-200 truncate mt-1">Descripción de actividad</h3>
+          <h2 id="modal-ot-title" class="text-sm sm:text-base font-extrabold mt-1.5 leading-snug">Descripción de actividad</h2>
         </div>
+
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="btn-unlock-ot" onclick="unlockCompletedOt()" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[11px] font-bold cursor-pointer">
-            Reabrir OT
+          <button type="button" onclick="exportSingleOtPdf()" title="Vista previa y descarga PDF"
+            class="px-2.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <span>PDF</span>
           </button>
-          <button type="button" onclick="closeReportModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+          <button type="button" onclick="closeReportModal()"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <!-- Cuerpo Scrollable -->
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <!-- Info rápida de OT -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
           <div>
-            <span class="text-[10px] font-bold uppercase text-slate-400 block">TAG / Equipo</span>
-            <span id="modal-tag" class="font-mono font-extrabold text-slate-900">-</span>
+            <p class="text-[10px] font-bold uppercase text-slate-400">TAG / Equipo</p>
+            <p id="modal-tag" class="text-xs font-black text-slate-800 font-mono mt-0.5">-</p>
           </div>
           <div>
-            <span class="text-[10px] font-bold uppercase text-slate-400 block">Avance Acumulado</span>
-            <span id="modal-progress-text" class="font-mono font-black text-emerald-700">0%</span>
+            <p class="text-[10px] font-bold uppercase text-slate-400">Avance Total</p>
+            <p id="modal-progress-text" class="text-xs font-black text-emerald-600 font-mono mt-0.5">0%</p>
           </div>
           <div>
-            <span class="text-[10px] font-bold uppercase text-slate-400 block">HH Prog. / Reales</span>
-            <span id="modal-hh-text" class="font-mono font-extrabold text-blue-700">0 / 0</span>
-          </div>
-          <div>
-            <span class="text-[10px] font-bold uppercase text-slate-400 block">N° OT Editable</span>
-            <input id="modal-ot-editable" type="text" onchange="updateOtNumberInline(this.value)" placeholder="N° OT"
-              class="w-full mt-0.5 px-2 py-0.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold" />
+            <p class="text-[10px] font-bold uppercase text-slate-400">HH Prog / Real</p>
+            <p id="modal-hh-text" class="text-xs font-black text-blue-700 font-mono mt-0.5">0 / 0</p>
           </div>
         </div>
 
-        <!-- Formulario Nuevo Avance Diario -->
-        <form id="daily-report-form" class="space-y-3 bg-white rounded-2xl border border-slate-200 p-3.5">
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-extrabold text-slate-600 shrink-0">N° OT:</label>
+          <input id="modal-ot-editable" type="text" placeholder="Ingrese N° de OT si estaba pendiente"
+            onchange="updateOtNumberInline(this.value)"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold" />
+          <button id="btn-unlock-ot" type="button" onclick="unlockCompletedOt()"
+            class="hidden px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold cursor-pointer">
+            Reabrir OT
+          </button>
+        </div>
+
+        <form id="daily-report-form" class="space-y-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
           <input type="hidden" id="report-activity-id" />
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-black uppercase text-slate-800">Registrar Reporte de Avance Diario</h4>
-            <button type="button" onclick="exportSingleOtPdf(document.getElementById('report-activity-id').value)"
-              class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer">
-              <i data-lucide="file-text" class="w-3.5 h-3.5 text-rose-600"></i>
-              <span>Ficha PDF</span>
+          <h3 class="text-xs font-black uppercase text-slate-800">Registrar Avance de Jornada</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Fecha Ejecución</label>
+              <input id="rep-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Supervisor Responsable</label>
+              <select id="rep-supervisor" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Hora Inicio</label>
+              <input id="rep-start-time" type="time" value="07:30" onchange="recalcDailyHH()" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Hora Fin</label>
+              <input id="rep-end-time" type="time" value="16:30" onchange="recalcDailyHH()" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Avance % Acum.</label>
+              <input id="rep-progress" type="number" min="0" max="100" step="5" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-black bg-white" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-extrabold text-slate-600">Técnicos Participantes</label>
+              <span class="text-[11px] font-mono font-black text-blue-700"><span id="rep-qtec-display">0 Téc</span> · <span id="rep-hh-display">0.0 HH</span></span>
+            </div>
+            <div id="rep-tech-selector" class="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-xl border border-slate-200 bg-white"></div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Detalle del Trabajo Realizado</label>
+            <textarea id="rep-work-desc" rows="2" required placeholder="Describa las tareas ejecutadas en el turno..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Observaciones / Pendientes</label>
+            <input id="rep-observations" type="text" placeholder="Opcional"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="camera" class="w-4 h-4 text-blue-600"></i>
+              <span id="rep-photo-count-label">Adjuntar Fotos (0)</span>
+              <input type="file" accept="image/*" multiple onchange="handleReportPhotos(event)" class="hidden" />
+            </label>
+
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md cursor-pointer">
+              Guardar Reporte Diario
             </button>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Fecha Ejecución</label>
-              <input id="rep-date" type="date" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Hora Inicio</label>
-              <input id="rep-start-time" type="time" value="07:30" required oninput="recalcDailyHH()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Hora Fin</label>
-              <input id="rep-end-time" type="time" value="16:30" required oninput="recalcDailyHH()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Avance Total (%)</label>
-              <input id="rep-progress" type="number" min="0" max="100" step="1" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono text-xs font-black text-emerald-700" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Supervisor Responsable</label>
-              <select id="rep-supervisor" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
-            </div>
-            <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 flex items-center justify-between">
-              <div>
-                <span class="text-[10px] font-extrabold uppercase text-blue-700 block">Cálculo Automático del Día</span>
-                <span class="text-[11px] text-blue-600">Técnicos seleccionados × Horas</span>
-              </div>
-              <div class="text-right font-mono">
-                <span id="rep-qtec-display" class="text-xs font-black text-slate-900">0 Téc</span>
-                <span class="mx-1 text-slate-400">|</span>
-                <span id="rep-hh-display" class="text-sm font-black text-blue-700">0.0 HH</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Selección de Técnicos -->
-          <div>
-            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Técnicos Participantes (Toque para marcar)</label>
-            <div id="rep-tech-selector" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-2 rounded-xl border border-slate-200 bg-slate-50"></div>
-          </div>
-
-          <div>
-            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Descripción de Trabajos Realizados</label>
-            <textarea id="rep-work-desc" rows="2" required placeholder="Detalle las actividades ejecutadas en campo..."
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium"></textarea>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Observaciones / Pendientes</label>
-              <input id="rep-observations" type="text" placeholder="Opcional: repuestos, interferencias..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Evidencia Fotográfica (Cámara / Galería)</label>
-              <label class="w-full px-3 py-2 rounded-xl border border-dashed border-slate-400 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 cursor-pointer">
-                <i data-lucide="camera" class="w-4 h-4 text-slate-900"></i>
-                <span id="rep-photo-count-label">Adjuntar Fotos (0)</span>
-                <input id="rep-photos-input" type="file" accept="image/*" multiple capture="environment" class="hidden" onchange="handleReportPhotos(event)" />
-              </label>
-            </div>
-          </div>
-
           <div id="rep-photo-preview" class="flex flex-wrap gap-2"></div>
-
-          <button type="submit" id="btn-submit-daily-report"
-            class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-md flex items-center justify-center gap-2 cursor-pointer">
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>Guardar Reporte Diario</span>
-          </button>
         </form>
 
-        <!-- Bitácora Histórica de la OT -->
-        <div class="space-y-2">
-          <h4 class="text-xs font-black uppercase text-slate-700">Historial de Reportes Diarios de esta OT</h4>
-          <div id="modal-logs-list" class="space-y-2"></div>
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-700">Historial de Jornadas Reportadas</h3>
+          <div id="modal-logs-list" class="space-y-2.5"></div>
         </div>
       </div>
     </div>
@@ -521,42 +500,42 @@
   <!-- MODAL: NUEVA ACTIVIDAD NO PROGRAMADA                      -->
   <!-- ========================================================= -->
   <div id="unplanned-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-3">
-    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="text-sm font-black">Registrar Actividad No Programada</h3>
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-black">Nueva Actividad No Programada</h3>
         <button onclick="closeUnplannedModal()" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <form id="unplanned-form" class="p-4 space-y-3">
+      <form id="unplanned-form" class="p-5 space-y-3">
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Especialidad</label>
-            <select id="unp-area" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-              <option value="ELEC">ELEC (Eléctrico)</option>
-              <option value="INST">INST (Instrumentación)</option>
-              <option value="AAC">AAC (HVAC)</option>
-              <option value="PG">PG (Puente Grúa)</option>
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Especialidad</label>
+            <select id="unp-area" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              <option value="ELEC">ELEC</option>
+              <option value="INST">INST</option>
+              <option value="AAC">AAC</option>
+              <option value="PG">PG</option>
             </select>
           </div>
           <div>
-            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">N° OT (Dejar vacío si pendiente)</label>
-            <input id="unp-ot" type="text" placeholder="Ej: 4512390 o vacío" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-bold" />
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">N° OT (Opcional)</label>
+            <input id="unp-ot" type="text" placeholder="Ej. 14025500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">TAG / Equipo</label>
-            <input id="unp-tag" type="text" required placeholder="Ej: 3310-PP-001" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-bold" />
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">TAG Equipo</label>
+            <input id="unp-tag" type="text" required placeholder="Ej. 368-124" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
           </div>
           <div>
-            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">HH Estimadas</label>
-            <input id="unp-hhp" type="number" step="0.5" min="0" value="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs font-bold" />
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">HH Estimadas</label>
+            <input id="unp-hhp" type="number" step="0.5" value="4" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
           </div>
         </div>
         <div>
-          <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Descripción de la Emergencia / Trabajo</label>
-          <textarea id="unp-desc" rows="2" required placeholder="Describa el trabajo adicional..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium"></textarea>
+          <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Descripción de Actividad</label>
+          <textarea id="unp-desc" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs cursor-pointer">Crear Actividad No Programada</button>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Agregar Actividad</button>
       </form>
     </div>
   </div>
@@ -565,19 +544,68 @@
   <!-- MODAL: CONFIRMAR ELIMINACIÓN DE SEMANA                    -->
   <!-- ========================================================= -->
   <div id="delete-week-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 flex items-center justify-center p-3">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 flex items-center justify-center shrink-0">
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 class="text-sm font-black text-slate-900">Eliminar Semana del Sistema</h3>
-          <p id="delete-week-message" class="text-xs text-slate-600 mt-0.5">¿Seguro que deseas eliminar esta semana?</p>
+          <h3 class="text-sm font-black text-slate-900">Eliminar Semana</h3>
+          <p id="delete-week-message" class="text-xs text-slate-600 mt-0.5">¿Deseas eliminar esta semana?</p>
         </div>
       </div>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeDeleteWeekModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold cursor-pointer">Cancelar</button>
-        <button type="button" onclick="confirmDeleteWeek()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">Sí, Eliminar Semana</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeDeleteWeekModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold cursor-pointer">Cancelar</button>
+        <button type="button" onclick="confirmDeleteWeek()" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Sí, Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CONFIRMAR ELIMINACIÓN DE ACTIVIDAD (PLANEAMIENTO)  -->
+  <!-- ========================================================= -->
+  <div id="delete-act-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-black text-slate-900">Eliminar Actividad</h3>
+          <p id="delete-act-message" class="text-xs text-slate-600 mt-0.5">¿Deseas eliminar esta actividad?</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeDeleteActModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-extrabold cursor-pointer">Cancelar</button>
+        <button type="button" onclick="confirmDeleteActivity()" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Sí, Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: VISTA PREVIA DE FICHA TÉCNICA PDF                  -->
+  <!-- ========================================================= -->
+  <div id="pdf-preview-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white w-full max-w-4xl h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="file-text" class="w-4 h-4 text-amber-400 shrink-0"></i>
+          <h3 id="pdf-preview-title" class="text-xs sm:text-sm font-black truncate">Vista Previa · Reporte Técnico OT</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="downloadCurrentPreviewPdf()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Descargar PDF</span>
+          </button>
+          <button type="button" onclick="closePdfPreviewModal()"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 bg-slate-200 overflow-hidden relative">
+        <iframe id="pdf-preview-frame" class="w-full h-full border-0" title="Vista previa PDF"></iframe>
       </div>
     </div>
   </div>
@@ -636,76 +664,136 @@
     let activeWeekId = null;
     let activeAreaFilter = 'ALL';
     let weekIdPendingDelete = null;
+    let actIdPendingDelete = null;
     let pendingReportPhotos = [];
     let selectedTechNames = new Set();
+    let currentPreviewPdfDoc = null;
+    let currentPreviewPdfFilename = 'Reporte_OT.pdf';
 
-    const DEFAULT_CREDENTIALS = {
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+    }
+
+    // ---------------- CREDENCIALES Y SESIÓN ----------------
+    const defaultCredentials = {
       planeamiento: { password: 'sgmc2026', role: 'PLANNER', area: 'ALL', label: 'Planeamiento SGMC' },
-      supervisorelec: { password: 'elec2026', role: 'SUPERVISOR', area: 'ELEC', label: 'Supervisor Eléctrico (ELEC)' },
-      supervisorinst: { password: 'inst2026', role: 'SUPERVISOR', area: 'INST', label: 'Supervisor Instrumentación (INST)' },
-      supervisoraac: { password: 'aac2026', role: 'SUPERVISOR', area: 'AAC', label: 'Supervisor HVAC (AAC)' },
-      supervisorpg: { password: 'pg2026', role: 'SUPERVISOR', area: 'PG', label: 'Supervisor Puentes Grúa (PG)' }
+      supervisorelec: { password: 'elec2026', role: 'SUPERVISOR', area: 'ELEC', label: 'Supervisor Eléctrico' },
+      supervisorinst: { password: 'inst2026', role: 'SUPERVISOR', area: 'INST', label: 'Supervisor Instrumentación' },
+      supervisoraac: { password: 'aac2026', role: 'SUPERVISOR', area: 'AAC', label: 'Supervisor HVAC' },
+      supervisorpg: { password: 'pg2026', role: 'SUPERVISOR', area: 'PG', label: 'Supervisor Puente Grúa' }
     };
 
-    let credentialsMap = JSON.parse(localStorage.getItem('sgmc_credentials') || 'null') || structuredClone(DEFAULT_CREDENTIALS);
+    let credentialsMap = JSON.parse(localStorage.getItem('sgmc_credentials') || 'null') || defaultCredentials;
 
-    const DEFAULT_PERSONNEL = [
-      { id: 'p1', dni: '41258963', name: 'CARLOS MENDOZA RUIZ', position: 'SUPERVISOR ELECTRICO', area: 'ELEC', role: 'SUPERVISOR' },
-      { id: 'p2', dni: '42589631', name: 'JORGE LUIS RAMIREZ', position: 'TECNICO ELECTRICISTA', area: 'ELEC', role: 'TECNICO' },
-      { id: 'p3', dni: '43698521', name: 'MIGUEL ANGEL TORRES', position: 'TECNICO ELECTRICISTA', area: 'ELEC', role: 'TECNICO' },
-      { id: 'p4', dni: '44785214', name: 'LUIS ALBERTO QUISPE', position: 'SUPERVISOR INSTRUMENTACION', area: 'INST', role: 'SUPERVISOR' },
-      { id: 'p5', dni: '45896321', name: 'PEDRO PABLO HUAMAN', position: 'TECNICO INSTRUMENTISTA', area: 'INST', role: 'TECNICO' },
-      { id: 'p6', dni: '46985236', name: 'JOSE ANTONIO FLORES', position: 'TECNICO INSTRUMENTISTA', area: 'INST', role: 'TECNICO' },
-      { id: 'p7', dni: '47852369', name: 'RICARDO GOMEZ SILVA', position: 'SUPERVISOR HVAC', area: 'AAC', role: 'SUPERVISOR' },
-      { id: 'p8', dni: '48963214', name: 'OSCAR DAVID VARGAS', position: 'TECNICO REFRIGERACION', area: 'AAC', role: 'TECNICO' },
-      { id: 'p9', dni: '49632587', name: 'FERNANDO CASTILLO DIAZ', position: 'SUPERVISOR PUENTES GRUA', area: 'PG', role: 'SUPERVISOR' },
-      { id: 'p10', dni: '70125489', name: 'HECTOR RAUL SALAZAR', position: 'TECNICO MECANICO PG', area: 'PG', role: 'TECNICO' }
+    function selectRoleUser(uname) {
+      const userInp = document.getElementById('login-username');
+      const passInp = document.getElementById('login-password');
+      if (userInp) userInp.value = uname;
+      if (passInp) {
+        passInp.value = '';
+        passInp.focus();
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const passInp = document.getElementById('login-password');
+      const eyeIcon = document.getElementById('login-eye-icon');
+      if (!passInp) return;
+      const isPass = passInp.type === 'password';
+      passInp.type = isPass ? 'text' : 'password';
+      if (eyeIcon) {
+        eyeIcon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+        lucide.createIcons();
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const uname = (document.getElementById('login-username').value || '').trim().toLowerCase();
+      const pass = (document.getElementById('login-password').value || '').trim();
+      const record = credentialsMap[uname];
+      if (!record || record.password !== pass) {
+        showToast('Usuario o contraseña incorrectos.', 'error');
+        return;
+      }
+      currentUser = { username: uname, ...record };
+      localStorage.setItem('sgmc_session', JSON.stringify({ username: uname }));
+      enterApp();
+      await syncAllFromCloud(true);
+    });
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('role-badge').textContent = currentUser.role === 'PLANNER' ? 'PLANEAMIENTO' : `SUP · ${currentUser.area}`;
+      document.getElementById('header-subtitle').textContent = `${currentUser.label} · Planta Beneficio Nueva`;
+
+      const isPlanner = currentUser.role === 'PLANNER';
+      document.getElementById('planner-panel').classList.toggle('hidden', !isPlanner);
+      document.getElementById('btn-manage-users').classList.toggle('hidden', !isPlanner);
+      document.getElementById('btn-manage-users').classList.toggle('flex', isPlanner);
+      document.getElementById('area-filter-pills').classList.toggle('hidden', !isPlanner);
+
+      if (!isPlanner) {
+        activeAreaFilter = currentUser.area;
+      } else {
+        activeAreaFilter = 'ALL';
+        renderPersonnelTable();
+        renderWeeksHistory();
+      }
+      renderAll();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('sgmc_session');
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    }
+
+    // ---------------- PADRÓN BASE DE PERSONAL ----------------
+    const defaultPersonnel = [
+      { id: 'p-1', dni: '44120981', name: 'ARANA CORONADO FELIX ELVIS', position: 'SUPERVISOR ELECTRICO', area: 'ELEC', role: 'SUPERVISOR' },
+      { id: 'p-2', dni: '45891234', name: 'FERNANDEZ VALVERDE BENJAMIN ALBERTO', position: 'TECNICO ELECTRICISTA', area: 'ELEC', role: 'TECNICO' },
+      { id: 'p-3', dni: '46123456', name: 'QUISPE MAMANI CARLOS EDUARDO', position: 'TECNICO ELECTRICISTA', area: 'ELEC', role: 'TECNICO' },
+      { id: 'p-4', dni: '43987654', name: 'MENDOZA TORRES LUIS MIGUEL', position: 'SUPERVISOR INSTRUMENTACION', area: 'INST', role: 'SUPERVISOR' },
+      { id: 'p-5', dni: '47112233', name: 'HUAMAN ROJAS JORGE LUIS', position: 'TECNICO INSTRUMENTISTA', area: 'INST', role: 'TECNICO' },
+      { id: 'p-6', dni: '42556677', name: 'VARGAS SALAZAR RICARDO ANTONIO', position: 'SUPERVISOR HVAC', area: 'AAC', role: 'SUPERVISOR' },
+      { id: 'p-7', dni: '48334455', name: 'CASTILLO GOMEZ PEDRO PABLO', position: 'TECNICO REFRIGERACION Y AAC', area: 'AAC', role: 'TECNICO' },
+      { id: 'p-8', dni: '41998877', name: 'RAMIREZ DIAZ MARCO ANTONIO', position: 'SUPERVISOR PUENTE GRUA', area: 'PG', role: 'SUPERVISOR' },
+      { id: 'p-9', dni: '49223344', name: 'CHAVEZ PAREDES JOSE ANTONIO', position: 'TECNICO PUENTE GRUA', area: 'PG', role: 'TECNICO' }
     ];
 
-    let personnelRoster = JSON.parse(localStorage.getItem('sgmc_personnel') || 'null') || structuredClone(DEFAULT_PERSONNEL);
+    let personnelRoster = JSON.parse(localStorage.getItem('sgmc_personnel') || 'null') || defaultPersonnel;
 
+    // ---------------- ALMACENAMIENTO LOCAL (INDEXEDDB) + SUPABASE ----------------
     let weeksStore = {
-      'S49': {
+      S49: {
         weekId: 'S49',
         weekCode: 'S49',
         weekLabel: 'Semana 49',
-        programName: 'Programa Semanal S49 - Planta Beneficio Nueva',
+        programName: 'Programa Base SGMC (Cargue su Excel .xlsx)',
         uploadedAt: new Date().toLocaleDateString('es-PE'),
         rawWorkbookBase64: null,
-        activities: [
-          {
-            id: 'act-49-1', sheet: 'ELEC', rowIndex: 8, ot: '4510231', tag: '3310-ML-001',
-            description: 'Mantenimiento preventivo tablero media tensión Molino SAG',
-            hhP: 16, hh: 0, qTec: 0, progress: 0, status: 'PENDIENTE',
-            responsible: '', startDate: '', endDate: '', observations: '', unplanned: false, logs: []
-          },
-          {
-            id: 'act-49-2', sheet: 'INST', rowIndex: 8, ot: '4510245', tag: '3320-FT-014',
-            description: 'Calibración y contraste de flujómetro magnético línea ciclones',
-            hhP: 8, hh: 0, qTec: 0, progress: 0, status: 'PENDIENTE',
-            responsible: '', startDate: '', endDate: '', observations: '', unplanned: false, logs: []
-          },
-          {
-            id: 'act-49-3', sheet: 'AAC', rowIndex: 8, ot: '4510260', tag: '3350-AC-003',
-            description: 'Limpieza de serpentines y verificación de presiones Sala Eléctrica 02',
-            hhP: 12, hh: 0, qTec: 0, progress: 0, status: 'PENDIENTE',
-            responsible: '', startDate: '', endDate: '', observations: '', unplanned: false, logs: []
-          },
-          {
-            id: 'act-49-4', sheet: 'PG', rowIndex: 8, ot: '4510278', tag: '3310-CR-002',
-            description: 'Inspección de cables de izaje, frenos y limitadores Puente Grúa Nave Molienda',
-            hhP: 16, hh: 0, qTec: 0, progress: 0, status: 'PENDIENTE',
-            responsible: '', startDate: '', endDate: '', observations: '', unplanned: false, logs: []
-          }
-        ]
+        activities: []
       }
     };
 
-    // ---------------- INDEXED DB LOCAL ----------------
-    const DB_NAME = 'SGMC_MANT_DB_V2';
     function openLocalDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
+        const req = indexedDB.open('sgmc_mantenimiento_db', 1);
         req.onupgradeneeded = e => {
           const db = e.target.result;
           if (!db.objectStoreNames.contains('weeks')) db.createObjectStore('weeks', { keyPath: 'weekId' });
@@ -715,50 +803,65 @@
       });
     }
 
+    async function loadWeeksLocal() {
+      try {
+        const db = await openLocalDB();
+        return await new Promise(res => {
+          const tx = db.transaction('weeks', 'readonly');
+          const req = tx.objectStore('weeks').getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        });
+      } catch (e) { return []; }
+    }
+
     async function saveWeekLocal(weekObj) {
       try {
         const db = await openLocalDB();
-        const tx = db.transaction('weeks', 'readwrite');
-        tx.objectStore('weeks').put(weekObj);
+        await new Promise(res => {
+          const tx = db.transaction('weeks', 'readwrite');
+          tx.objectStore('weeks').put(weekObj);
+          tx.oncomplete = () => res();
+        });
       } catch (e) {}
     }
 
     async function deleteWeekLocal(weekId) {
       try {
         const db = await openLocalDB();
-        const tx = db.transaction('weeks', 'readwrite');
-        tx.objectStore('weeks').delete(weekId);
+        await new Promise(res => {
+          const tx = db.transaction('weeks', 'readwrite');
+          tx.objectStore('weeks').delete(weekId);
+          tx.oncomplete = () => res();
+        });
       } catch (e) {}
     }
 
-    async function loadWeeksLocal() {
-      try {
-        const db = await openLocalDB();
-        return new Promise(resolve => {
-          const tx = db.transaction('weeks', 'readonly');
-          const req = tx.objectStore('weeks').getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => resolve([]);
-        });
-      } catch (e) {
-        return [];
-      }
-    }
-
-    // ---------------- SUPABASE CLOUD ----------------
     function initSupabase() {
       const url = localStorage.getItem('sgmc_sb_url') || DEFAULT_SB_URL;
       const key = localStorage.getItem('sgmc_sb_key') || DEFAULT_SB_KEY;
-      document.getElementById('sb-url-input').value = url;
-      document.getElementById('sb-key-input').value = key;
+      const urlInp = document.getElementById('sb-url-input');
+      const keyInp = document.getElementById('sb-key-input');
+      if (urlInp) urlInp.value = url;
+      if (keyInp) keyInp.value = key;
+
       if (window.supabase && url && key) {
         supabaseClient = window.supabase.createClient(url, key);
+        setCloudStatus(true, 'Conectado');
       }
+    }
+
+    function setCloudStatus(ok, label) {
+      const dot = document.getElementById('cloud-dot');
+      const lbl = document.getElementById('cloud-status-label');
+      if (dot) dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      if (lbl) lbl.textContent = label;
     }
 
     async function pushWeekToCloud(weekObj) {
       if (!supabaseClient || !weekObj) return;
       try {
+        setCloudStatus(true, 'Guardando...');
         const payload = {
           week_id: weekObj.weekId,
           week_code: weekObj.weekCode,
@@ -766,82 +869,303 @@
           program_name: weekObj.programName || '',
           uploaded_at: weekObj.uploadedAt || '',
           activities: weekObj.activities || [],
-          audit_logs: personnelRoster,
+          personnel: personnelRoster,
           updated_at: new Date().toISOString()
         };
-        await supabaseClient.from('sgmc_weeks').upsert(payload, { onConflict: 'week_id' });
-        document.getElementById('cloud-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-      } catch (e) {
-        document.getElementById('cloud-dot').className = 'w-2 h-2 rounded-full bg-amber-400';
+        const { error } = await supabaseClient.from('sgmc_weeks').upsert(payload, { onConflict: 'week_id' });
+        if (error) throw error;
+        setCloudStatus(true, 'Sincronizado');
+      } catch (err) {
+        setCloudStatus(false, 'Solo Local');
       }
     }
 
     async function syncAllFromCloud(silent = false) {
       if (!supabaseClient) return;
       try {
+        setCloudStatus(true, 'Sincronizando...');
         const { data, error } = await supabaseClient.from('sgmc_weeks').select('*');
         if (error) throw error;
         if (data && data.length > 0) {
-          const cloudMap = {};
           data.forEach(row => {
             const existing = weeksStore[row.week_id] || {};
-            cloudMap[row.week_id] = {
+            weeksStore[row.week_id] = {
               weekId: row.week_id,
-              weekCode: row.week_code,
-              weekLabel: row.week_label,
-              programName: row.program_name,
-              uploadedAt: row.uploaded_at,
+              weekCode: row.week_code || row.week_id,
+              weekLabel: row.week_label || row.week_id,
+              programName: row.program_name || existing.programName || '',
+              uploadedAt: row.uploaded_at || existing.uploadedAt || '',
               rawWorkbookBase64: existing.rawWorkbookBase64 || null,
               activities: row.activities || []
             };
-            saveWeekLocal(cloudMap[row.week_id]);
-            if (Array.isArray(row.audit_logs) && row.audit_logs.length > 0) {
-              personnelRoster = row.audit_logs;
+            saveWeekLocal(weeksStore[row.week_id]);
+            if (Array.isArray(row.personnel) && row.personnel.length > 0) {
+              personnelRoster = row.personnel;
               localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
             }
           });
-          weeksStore = cloudMap;
-          if (!weeksStore[activeWeekId]) {
-            activeWeekId = Object.keys(weeksStore)[0];
+          if (!weeksStore[activeWeekId]) activeWeekId = Object.keys(weeksStore)[0];
+          if (currentUser) {
+            if (currentUser.role === 'PLANNER') {
+              renderPersonnelTable();
+              renderWeeksHistory();
+            }
+            renderAll();
           }
-          renderAll();
-          if (!silent) showToast('Datos sincronizados desde la nube.', 'success');
         }
-      } catch (e) {
-        if (!silent) showToast('No se pudo descargar de Supabase.', 'error');
+        setCloudStatus(true, 'Sincronizado');
+        if (!silent) showToast('Datos sincronizados desde Supabase.', 'success');
+      } catch (err) {
+        setCloudStatus(false, 'Offline');
+        if (!silent) showToast('No se pudo conectar con Supabase.', 'error');
       }
     }
 
     async function saveAndPushToCloud() {
       const url = document.getElementById('sb-url-input').value.trim();
       const key = document.getElementById('sb-key-input').value.trim();
-      localStorage.setItem('sgmc_sb_url', url);
-      localStorage.setItem('sgmc_sb_key', key);
-      initSupabase();
-      for (const wId of Object.keys(weeksStore)) {
-        await pushWeekToCloud(weeksStore[wId]);
+      if (url && key) {
+        localStorage.setItem('sgmc_sb_url', url);
+        localStorage.setItem('sgmc_sb_key', key);
+        initSupabase();
       }
-      showToast('Todas las semanas y personal subidos a la nube.', 'success');
+      for (const k of Object.keys(weeksStore)) {
+        await pushWeekToCloud(weeksStore[k]);
+      }
       closeCloudSyncModal();
+      showToast('Todas las semanas subidas a Supabase.', 'success');
     }
 
-    // ---------------- TOAST ----------------
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
-      el.className = `${bg} text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-extrabold flex items-center gap-2 pointer-events-auto`;
-      el.innerHTML = `<span>${msg}</span>`;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+    // ---------------- NAVEGACIÓN DE SEMANAS Y PESTAÑAS ----------------
+    function getActiveWeek() {
+      return weeksStore[activeWeekId] || Object.values(weeksStore)[0] || null;
     }
 
-    // ---------------- LOGIN & ROLES ----------------
-    function selectRoleUser(username) {
-      document.getElementById('login-username').value = username;
-      const passInput = document.getElementById('login-password');
-      passInput.value = '';
-      passInput.focus();
+    function renderWeekSelector() {
+      const sel = document.getElementById('week-selector');
+      if (!sel) return;
+      const keys = Object.keys(weeksStore);
+      sel.innerHTML = keys.map(k => `<option value="${k}" ${k === activeWeekId ? 'selected' : ''}>${weeksStore[k].weekLabel} (${weeksStore[k].weekCode})</option>`).join('');
+    }
+
+    function changeActiveWeek(weekId) {
+      activeWeekId = weekId;
+      renderAll();
+      if (currentUser && currentUser.role === 'PLANNER') renderWeeksHistory();
+    }
+
+    function switchPlannerTab(tab) {
+      ['summary', 'personnel', 'history'].forEach(t => {
+        document.getElementById(`planner-tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`ptab-${t}`);
+        btn.className = t === tab
+          ? 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer'
+          : 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer';
+      });
+      if (tab === 'personnel') renderPersonnelTable();
+      if (tab === 'history') renderWeeksHistory();
+    }
+
+    function promptDeleteWeek(weekId) {
+      const target = weekId || activeWeekId;
+      if (!target || !weeksStore[target]) return;
+      weekIdPendingDelete = target;
+      document.getElementById('delete-week-message').textContent = `¿Estás seguro de eliminar "${weeksStore[target].weekLabel} (${target})"? Se borrará de este equipo y de Supabase.`;
+      document.getElementById('delete-week-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDeleteWeekModal() {
+      weekIdPendingDelete = null;
+      document.getElementById('delete-week-modal').classList.add('hidden');
+    }
+
+    async function confirmDeleteWeek() {
+      if (!weekIdPendingDelete) return;
+      const targetId = weekIdPendingDelete;
+      closeDeleteWeekModal();
+      delete weeksStore[targetId];
+      await deleteWeekLocal(targetId);
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('sgmc_weeks').delete().eq('week_id', targetId);
+        } catch (err) {}
+      }
+
+      const remaining = Object.keys(weeksStore);
+      if (remaining.length === 0) {
+        weeksStore.S49 = {
+          weekId: 'S49',
+          weekCode: 'S49',
+          weekLabel: 'Semana 49',
+          programName: 'Sin programa cargado',
+          uploadedAt: new Date().toLocaleDateString('es-PE'),
+          rawWorkbookBase64: null,
+          activities: []
+        };
+        activeWeekId = 'S49';
+      } else {
+        activeWeekId = remaining[0];
+      }
+
+      renderAll();
+      renderWeeksHistory();
+      showToast(`Semana ${targetId} eliminada correctamente.`, 'success');
+    }
+
+    // ---------------- ELIMINAR ACTIVIDAD INDIVIDUAL (SOLO PLANEAMIENTO) ----------------
+    function promptDeleteActivity(actId) {
+      if (!currentUser || currentUser.role !== 'PLANNER') return;
+      const week = getActiveWeek();
+      const act = (week?.activities || []).find(a => a.id === actId);
+      if (!act) return;
+      actIdPendingDelete = actId;
+      document.getElementById('delete-act-message').textContent = `¿Eliminar "${act.description}" (${act.ot ? 'OT ' + act.ot : 'Sin OT'}) de ${week.weekLabel}?`;
+      document.getElementById('delete-act-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDeleteActModal() {
+      actIdPendingDelete = null;
+      document.getElementById('delete-act-modal').classList.add('hidden');
+    }
+
+    async function confirmDeleteActivity() {
+      if (!actIdPendingDelete || !currentUser || currentUser.role !== 'PLANNER') return;
+      const week = getActiveWeek();
+      if (!week) return;
+      week.activities = (week.activities || []).filter(a => a.id !== actIdPendingDelete);
+      closeDeleteActModal();
+      await saveWeekLocal(week);
+      await pushWeekToCloud(week);
+      renderAll();
+      showToast('Actividad eliminada correctamente.', 'success');
+    }
+
+    // ---------------- PADRÓN DE PERSONAL (EDICIÓN DIRECTA Y EXPORTACIÓN REAL) ----------------
+    function renderPersonnelTable() {
+      const tbody = document.getElementById('personnel-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = personnelRoster.map((p, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-2 py-2">
+            <input type="text" value="${p.dni || ''}" onchange="updatePersonnelField(${idx}, 'dni', this.value)"
+              class="w-24 px-2 py-1 rounded-lg border border-slate-200 font-mono text-xs font-bold bg-white" />
+          </td>
+          <td class="px-2 py-2">
+            <input type="text" value="${p.name || ''}" onchange="updatePersonnelField(${idx}, 'name', this.value.toUpperCase())"
+              class="w-full min-w-[180px] px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+          </td>
+          <td class="px-2 py-2">
+            <input type="text" value="${p.position || ''}" onchange="updatePersonnelField(${idx}, 'position', this.value.toUpperCase())"
+              class="w-full min-w-[150px] px-2 py-1 rounded-lg border border-slate-200 text-xs font-semibold bg-white" />
+          </td>
+          <td class="px-2 py-2">
+            <select onchange="updatePersonnelField(${idx}, 'area', this.value)"
+              class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white cursor-pointer">
+              <option value="ELEC" ${p.area === 'ELEC' ? 'selected' : ''}>ELEC</option>
+              <option value="INST" ${p.area === 'INST' ? 'selected' : ''}>INST</option>
+              <option value="AAC" ${p.area === 'AAC' ? 'selected' : ''}>AAC</option>
+              <option value="PG" ${p.area === 'PG' ? 'selected' : ''}>PG</option>
+            </select>
+          </td>
+          <td class="px-2 py-2">
+            <select onchange="updatePersonnelField(${idx}, 'role', this.value)"
+              class="px-2 py-1 rounded-lg border ${p.role === 'SUPERVISOR' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-800'} text-xs font-extrabold cursor-pointer">
+              <option value="TECNICO" ${p.role === 'TECNICO' ? 'selected' : ''}>TÉCNICO</option>
+              <option value="SUPERVISOR" ${p.role === 'SUPERVISOR' ? 'selected' : ''}>SUPERVISOR</option>
+            </select>
+          </td>
+          <td class="px-2 py-2 text-center">
+            <button type="button" onclick="deletePersonnelRow(${idx})" title="Eliminar trabajador"
+              class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    async function updatePersonnelField(idx, field, val) {
+      if (!personnelRoster[idx]) return;
+      personnelRoster[idx][field] = val.trim();
+      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+      if (field === 'role') renderPersonnelTable();
+      if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
+      showToast('Dato de personal actualizado.', 'success');
+    }
+
+    async function addNewPersonnelRow() {
+      personnelRoster.unshift({
+        id: 'p-' + Date.now(),
+        dni: '',
+        name: 'NUEVO TRABAJADOR',
+        position: 'TECNICO MANTENIMIENTO',
+        area: 'ELEC',
+        role: 'TECNICO'
+      });
+      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+      renderPersonnelTable();
+      if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
+    }
+
+    async function deletePersonnelRow(idx) {
+      personnelRoster.splice(idx, 1);
+      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+      renderPersonnelTable();
+      if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
+      showToast('Registro eliminado del padrón.', 'info');
+    }
+
+    function exportCurrentPersonnelExcel() {
+      if (!window.XLSX) return;
+      const rows = [
+        ['DNI', 'APELLIDOS Y NOMBRES', 'PUESTO DE TRABAJO', 'ESPECIALIDAD', 'CARGO SISTEMA']
+      ];
+      personnelRoster.forEach(p => {
+        rows.push([p.dni || '', p.name || '', p.position || '', p.area || 'ELEC', p.role || 'TECNICO']);
+      });
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'PERSONAL_SGMC');
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Padron_Personal_SGMC_${today}.xlsx`);
+      showToast(`Exportados ${personnelRoster.length} trabajadores actuales.`, 'success');
+    }
+
+    function handlePersonnelUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !window.XLSX) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        const imported = [];
+        for (let r = 1; r < rows.length; r++) {
+          const row = rows[r];
+          const name = String(row[1] || row[0] || '').trim().toUpperCase();
+          if (!name || name === 'APELLIDOS Y NOMBRES') continue;
+          const dni = String(row[0] || '').trim();
+          const pos = String(row[2] || 'TECNICO').trim().toUpperCase();
+          const areaRaw = String(row[3] || 'ELEC').trim().toUpperCase();
+          const area = ['ELEC', 'INST', 'AAC', 'PG'].includes(areaRaw) ? areaRaw : 'ELEC';
+          const roleRaw = String(row[4] || pos).trim().toUpperCase();
+          const role = roleRaw.includes('SUP') ? 'SUPERVISOR' : 'TECNICO';
+          imported.push({ id: `p-${Date.now()}-${r}`, dni, name, position: pos, area, role });
+        }
+        if (imported.length > 0) {
+          personnelRoster = imported;
+          localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+          renderPersonnelTable();
+          if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
+          showToast(`${imported.length} trabajadores cargados en el padrón.`, 'success');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
     }
 
     // ---------------- IMPORTAR EXCEL SEMANAL (DETECCIÓN INTELIGENTE Y CARGA DE AVANCES PREVIOS) ----------------
@@ -984,10 +1308,17 @@
             const hhP = parseCleanHours(row[colHHP] !== '' ? row[colHHP] : row[23]);
             const pStart = formatExcelDateCell(row[colProgStart]);
             const pEnd = formatExcelDateCell(row[colProgEnd]);
-
-            // Lectura de avance y ejecución real ya cargados en el Excel (Cols M, N, O, P, R, Y, Z, AA, AK, AO)
             const rawRealStart = formatExcelDateCell(row[colRealStart]);
             const rawRealEnd = formatExcelDateCell(row[colRealEnd]);
+
+            // Filtrar títulos de sección/área del Excel (ej. "PLANTA", "CHANCADO", "MOLIENDA", etc.)
+            const hasValidOt = otRaw !== '' && !['PENDIENTE', 'SIN OT', 'S/OT', 'NO PROGRAMADA', '-', 'N/A', 'NA'].includes(upOt);
+            const hasValidTag = tagRaw !== '' && !['SIN TAG', 'S/TAG', '-', 'N/A', 'NA'].includes(tagRaw.toUpperCase());
+            const isSingleWordSectionTitle = !hasValidOt && !hasValidTag && hhP === 0 && !pStart && desc.split(/\s+/).length <= 3;
+            if (isSingleWordSectionTitle) continue;
+            if (!hasValidOt && !hasValidTag && hhP === 0 && !pStart && !rawRealStart) continue;
+
+            // Lectura de avance y ejecución real ya cargados en el Excel (Cols M, N, O, P, R, Y, Z, AA, AK, AO)
             const statusCell = String(row[colStatusAK] || row[colStatus] || '').trim().toUpperCase();
             const progress = parseProgressCell(row[colProgress], statusCell);
             const responsible = String(row[colResp] || '').trim();
@@ -1039,7 +1370,7 @@
               sheet: shName,
               rowIndex: r + 1,
               item: itemVal || `${r - startRow + 1}`,
-              ot: otRaw,
+              ot: hasValidOt ? otRaw : '',
               tag: tagRaw,
               reference: refRaw,
               maintType: tipoRaw,
@@ -1055,7 +1386,7 @@
               startDate: startParsed.date || '',
               endDate: endParsed.date || '',
               observations: obsText,
-              unplanned: false,
+              unplanned: !hasValidOt,
               logs: initialLogs
             });
           }
@@ -1088,6 +1419,7 @@
 
     function renderWeeksHistory() {
       const grid = document.getElementById('weeks-history-grid');
+      if (!grid) return;
       const keys = Object.keys(weeksStore);
       grid.innerHTML = keys.map(k => {
         const w = weeksStore[k];
@@ -1096,173 +1428,35 @@
         const hhP = acts.reduce((s, a) => s + Number(a.hhP || 0), 0);
         const hhR = acts.reduce((s, a) => s + Number(a.hh || 0), 0);
         return `
-          <div class="p-3.5 rounded-2xl border ${k === activeWeekId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-black text-sm text-slate-900">${w.weekLabel} (${w.weekCode})</span>
-              <span class="text-[10px] font-bold text-slate-500">${w.uploadedAt || ''}</span>
+          <div class="p-3.5 rounded-2xl border ${k === activeWeekId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-black text-slate-900">${w.weekLabel} (${w.weekCode})</h4>
+                <p class="text-[11px] text-slate-500 truncate max-w-[200px]">${w.programName || ''}</p>
+              </div>
+              <button type="button" onclick="promptDeleteWeek('${k}')" title="Eliminar semana"
+                class="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
             </div>
-            <p class="text-[11px] text-slate-600 truncate">${w.programName || 'Programa semanal'}</p>
-            <div class="flex items-center justify-between text-xs font-mono pt-1 border-t border-slate-100">
-              <span>OTs: <strong>${done}/${acts.length}</strong></span>
-              <span>HH: <strong class="text-blue-700">${hhP.toFixed(0)}</strong> / <strong class="text-emerald-700">${hhR.toFixed(1)}</strong></span>
+            <div class="grid grid-cols-3 gap-1 text-center bg-slate-100 rounded-xl p-2 text-[11px]">
+              <div><span class="block text-slate-400 font-bold">OTs</span><strong class="font-mono">${done}/${acts.length}</strong></div>
+              <div><span class="block text-slate-400 font-bold">HH Prog</span><strong class="font-mono text-blue-700">${hhP.toFixed(0)}</strong></div>
+              <div><span class="block text-slate-400 font-bold">HH Real</span><strong class="font-mono text-emerald-700">${hhR.toFixed(1)}</strong></div>
             </div>
-            <div class="flex items-center gap-1.5 pt-1">
-              <button onclick="changeActiveWeek('${k}')" class="flex-1 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Ver</button>
-              <button onclick="exportUpdatedExcelForWeek('${k}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer" title="Exportar">Excel</button>
-              <button onclick="promptDeleteWeek('${k}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer" title="Eliminar semana">Eliminar</button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="changeActiveWeek('${k}'); switchPlannerTab('summary')"
+                class="py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Abrir</button>
+              <button type="button" onclick="exportUpdatedExcelForWeek('${k}')"
+                class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Exportar</button>
             </div>
           </div>
         `;
       }).join('');
+      lucide.createIcons();
     }
 
-    // ---------------- IMPORTAR EXCEL SEMANAL (DETECCIÓN INTELIGENTE DE COLUMNAS) ----------------
-    function parseCleanHours(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      if (typeof val === 'number') {
-        return (val > 0 && val < 5000) ? Math.round(val * 100) / 100 : 0;
-      }
-      const cleaned = String(val).replace(',', '.').replace(/[^\d.-]/g, '');
-      const num = parseFloat(cleaned);
-      return (!isNaN(num) && num > 0 && num < 5000) ? Math.round(num * 100) / 100 : 0;
-    }
-
-    function formatExcelDateCell(val) {
-      if (!val) return '';
-      if (typeof val === 'number' && val > 30000 && val < 60000) {
-        const utcDays = Math.floor(val - 25569);
-        const d = new Date(utcDays * 86400 * 1000);
-        return d.toISOString().slice(0, 10);
-      }
-      return String(val).trim();
-    }
-
-    function handleExcelUpload(event) {
-      const file = event.target.files[0];
-      if (!file || !window.XLSX) return;
-      const reader = new FileReader();
-      reader.onload = async e => {
-        const arr = new Uint8Array(e.target.result);
-        const wb = XLSX.read(arr, { type: 'array' });
-        let binary = '';
-        for (let i = 0; i < arr.byteLength; i++) binary += String.fromCharCode(arr[i]);
-        const b64 = btoa(binary);
-
-        const matchWeek = file.name.match(/S(\d{1,2})/i);
-        const weekCode = matchWeek ? `S${matchWeek[1].padStart(2, '0')}` : `S${new Date().getDate()}`;
-        const targetSheets = ['ELEC', 'INST', 'AAC', 'PG'];
-        const parsedActs = [];
-
-        targetSheets.forEach(shName => {
-          const ws = wb.Sheets[shName];
-          if (!ws) return;
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
-          // Detectar dinámicamente la fila de encabezados y las columnas reales
-          let headerRowIdx = -1;
-          let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
-
-          for (let r = 0; r < Math.min(15, rows.length); r++) {
-            const rowStrs = rows[r].map(c => String(c || '').trim().toUpperCase());
-            const joined = rowStrs.join(' | ');
-            if (joined.includes('OT') || joined.includes('ACTIVIDAD') || joined.includes('DESCRIPCI') || joined.includes('TAG')) {
-              headerRowIdx = r;
-              rowStrs.forEach((h, cIdx) => {
-                if (h === 'ITEM' || h === 'ÍTEM') colItem = cIdx;
-                else if (h.includes('OT') && !h.includes('TOTAL')) colOt = cIdx;
-                else if (h.includes('TAG') || h.includes('06 DÍGITOS') || h.includes('06 DIGITOS')) colTag = cIdx;
-                else if (h.includes('REFERENCIA') || h.includes('EQUIPO')) colRef = cIdx;
-                else if (h.includes('TIPO')) colTipo = cIdx;
-                else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
-                else if (h.includes('INICIO') && cIdx < 15) colProgStart = cIdx;
-                else if (h.includes('FIN') && cIdx < 15) colProgEnd = cIdx;
-              });
-              break;
-            }
-          }
-
-          const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 6;
-
-          for (let r = startRow; r < rows.length; r++) {
-            const row = rows[r];
-            const itemVal = String(row[colItem] || '').trim();
-            const otRaw = String(row[colOt] || '').trim();
-            const tagRaw = String(row[colTag] || '').trim();
-            const refRaw = String(row[colRef] || '').trim();
-            const tipoRaw = String(row[colTipo] || '').trim();
-            let desc = String(row[colDesc] || '').trim();
-
-            // Si la columna de actividad está vacía, buscar la celda de texto más larga entre columnas D y K
-            if (!desc || desc.length < 4) {
-              for (let c = 3; c <= 10; c++) {
-                const cand = String(row[c] || '').trim();
-                if (cand.length > desc.length && !/^\d+(\.\d+)?$/.test(cand)) desc = cand;
-              }
-            }
-
-            const upDesc = desc.toUpperCase();
-            const upOt = otRaw.toUpperCase();
-            // Filtrar encabezados residuales, totales o filas vacías
-            if (!desc || desc.length < 4) continue;
-            if (upDesc === 'ACTIVIDAD' || upDesc === 'DESCRIPCIÓN' || upDesc === 'DESCRIPCION' || upDesc === 'PRIORIDAD' || upDesc.startsWith('TOTAL')) continue;
-            if (upOt.includes('N° OT') || upOt.includes('OT SHP') || upOt === 'OT') continue;
-
-            // Columna X = índice 23 (0-based: A=0 ... X=23)
-            const hhP = parseCleanHours(row[23]);
-            const pStart = formatExcelDateCell(row[colProgStart]);
-            const pEnd = formatExcelDateCell(row[colProgEnd]);
-
-            parsedActs.push({
-              id: `act-${weekCode}-${shName}-${r}`,
-              sheet: shName,
-              rowIndex: r + 1,
-              item: itemVal || `${r - startRow + 1}`,
-              ot: otRaw,
-              tag: tagRaw,
-              reference: refRaw,
-              maintType: tipoRaw,
-              progStart: pStart,
-              progEnd: pEnd,
-              description: desc,
-              hhP,
-              hh: 0,
-              qTec: 0,
-              progress: 0,
-              status: 'PENDIENTE',
-              responsible: '',
-              startDate: '',
-              endDate: '',
-              observations: '',
-              unplanned: false,
-              logs: []
-            });
-          }
-        });
-
-        if (parsedActs.length === 0) {
-          showToast('No se encontraron actividades válidas en hojas ELEC, INST, AAC o PG.', 'error');
-          return;
-        }
-
-        weeksStore[weekCode] = {
-          weekId: weekCode,
-          weekCode,
-          weekLabel: `Semana ${weekCode.replace('S', '')}`,
-          programName: file.name,
-          uploadedAt: new Date().toLocaleDateString('es-PE'),
-          rawWorkbookBase64: b64,
-          activities: parsedActs
-        };
-        activeWeekId = weekCode;
-        await saveWeekLocal(weeksStore[weekCode]);
-        await pushWeekToCloud(weeksStore[weekCode]);
-        renderAll();
-        showToast(`Programa ${weekCode} cargado (${parsedActs.length} OTs limpias).`, 'success');
-      };
-      reader.readAsArrayBuffer(file);
-      event.target.value = '';
-    }
-    // ---------------- EXPORTAR FICHA TÉCNICA PDF (FORMATO OFICIAL 4 SECCIONES) ----------------
+    // ---------------- EXPORTAR FICHA TÉCNICA PDF (CON VISTA PREVIA PREVIA A DESCARGA) ----------------
     function exportSingleOtPdf(activityIdParam) {
       const week = getActiveWeek();
       const actId = activityIdParam || document.getElementById('report-activity-id').value;
@@ -1484,8 +1678,30 @@
         doc.text(`SGMC Mantenimiento · Planta Beneficio Nueva · Página ${p} de ${totalPages}`, pageW / 2, pageH - 7, { align: 'center' });
       }
 
-      doc.save(`Reporte_OT_${act.ot || 'PEND'}_${week.weekCode}.pdf`);
-      showToast(`PDF Técnico de OT ${act.ot || 'PENDIENTE'} descargado.`, 'success');
+      // Mostrar Vista Previa antes de descargar
+      currentPreviewPdfDoc = doc;
+      currentPreviewPdfFilename = `Reporte_OT_${act.ot || 'PEND'}_${week.weekCode}.pdf`;
+      const blobUrl = doc.output('bloburl');
+      document.getElementById('pdf-preview-title').textContent = `Vista Previa · OT ${act.ot || 'PENDIENTE'} (${week.weekCode})`;
+      document.getElementById('pdf-preview-frame').src = blobUrl;
+      document.getElementById('pdf-preview-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function downloadCurrentPreviewPdf() {
+      if (!currentPreviewPdfDoc) return;
+      currentPreviewPdfDoc.save(currentPreviewPdfFilename);
+      showToast(`PDF descargado: ${currentPreviewPdfFilename}`, 'success');
+    }
+
+    function closePdfPreviewModal() {
+      const frame = document.getElementById('pdf-preview-frame');
+      if (frame && frame.src && frame.src.startsWith('blob:')) {
+        URL.revokeObjectURL(frame.src);
+      }
+      if (frame) frame.src = 'about:blank';
+      currentPreviewPdfDoc = null;
+      document.getElementById('pdf-preview-modal').classList.add('hidden');
     }
 
     // ---------------- RENDER PRINCIPAL, KPIs Y CURVA S ----------------
@@ -1519,11 +1735,62 @@
 
       if (currentUser.role === 'PLANNER') {
         renderPlannerAreaSummary(allActs);
+        renderOtComplianceChart(allActs);
         renderSCurve(allActs);
       }
 
       renderActivitiesList();
       lucide.createIcons();
+    }
+
+    function renderOtComplianceChart(acts) {
+      const container = document.getElementById('ot-compliance-chart');
+      if (!container) return;
+      const areas = ['ELEC', 'INST', 'AAC', 'PG'];
+      const totalOts = acts.length;
+      const totalDone = acts.filter(a => Number(a.progress || 0) >= 100).length;
+      const totalInProg = acts.filter(a => Number(a.progress || 0) > 0 && Number(a.progress || 0) < 100).length;
+      const totalPend = totalOts - totalDone - totalInProg;
+      const overallPct = totalOts > 0 ? Math.round((totalDone / totalOts) * 100) : 0;
+
+      const barsHtml = areas.map(ar => {
+        const list = acts.filter(a => a.sheet === ar);
+        const tot = list.length;
+        const done = list.filter(a => Number(a.progress || 0) >= 100).length;
+        const inP = list.filter(a => Number(a.progress || 0) > 0 && Number(a.progress || 0) < 100).length;
+        const donePct = tot > 0 ? (done / tot) * 100 : 0;
+        const inPPct = tot > 0 ? (inP / tot) * 100 : 0;
+        const labelPct = tot > 0 ? Math.round(donePct) : 0;
+
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-slate-800 font-black">${ar} <span class="font-normal text-slate-500">(${done}/${tot} OTs)</span></span>
+              <span class="font-mono font-black text-emerald-700">${labelPct}%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex">
+              <div class="h-full bg-emerald-600 transition-all" style="width:${donePct.toFixed(1)}%" title="Ejecutadas: ${done}"></div>
+              <div class="h-full bg-amber-400 transition-all" style="width:${inPPct.toFixed(1)}%" title="En Proceso: ${inP}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h3 class="text-xs font-black uppercase text-slate-800">Cumplimiento de Órdenes de Trabajo (OTs)</h3>
+            <p class="text-[11px] text-slate-500">${totalDone} Ejecutadas · ${totalInProg} En Proceso · ${totalPend} Pendientes</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-mono text-xs font-black">${overallPct}% Global</span>
+        </div>
+        <div class="space-y-2.5">${barsHtml}</div>
+        <div class="flex items-center gap-4 mt-3 pt-2 border-t border-slate-200 text-[10px] font-bold text-slate-500">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Ejecutada (100%)</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>En Proceso</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Pendiente</span>
+        </div>
+      `;
     }
 
     function renderPlannerAreaSummary(acts) {
@@ -1563,42 +1830,118 @@
 
     function renderSCurve(acts) {
       const container = document.getElementById('scurve-container');
-      const totalProg = acts.reduce((s, a) => s + Number(a.hhP || 0), 0);
-      const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-      const progCurve = days.map((_, i) => Math.round((totalProg * (i + 1)) / 7));
+      const subtitle = document.getElementById('scurve-subtitle');
+      if (!container) return;
 
-      const logsByDate = {};
-      acts.forEach(a => (a.logs || []).forEach(l => {
-        logsByDate[l.date] = (logsByDate[l.date] || 0) + Number(l.hh || 0);
-      }));
-      const sortedDates = Object.keys(logsByDate).sort();
-      let accReal = 0;
-      const realPoints = days.map((_, i) => {
-        if (sortedDates[i]) accReal += logsByDate[sortedDates[i]];
-        return Math.round(accReal * 10) / 10;
+      const totalProg = acts.reduce((s, a) => s + Number(a.hhP || 0), 0);
+      const totalReal = acts.reduce((s, a) => s + Number(a.hh || 0), 0);
+      const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+      const progCurve = days.map((_, i) => Math.round(((totalProg * (i + 1)) / 7) * 10) / 10);
+
+      // Mapear las HH reales al día de la semana correspondiente (Lun=0 ... Dom=6)
+      const dayBuckets = [0, 0, 0, 0, 0, 0, 0];
+      let hasDatedLogs = false;
+
+      acts.forEach(a => {
+        const logs = a.logs || [];
+        if (logs.length > 0) {
+          logs.forEach(l => {
+            const hhVal = Number(l.hh || 0);
+            if (hhVal <= 0) return;
+            const dObj = l.date ? new Date(`${l.date}T12:00:00`) : null;
+            if (dObj && !isNaN(dObj.getTime())) {
+              const jsDay = dObj.getDay(); // 0=Dom, 1=Lun ... 6=Sab
+              const idx = jsDay === 0 ? 6 : jsDay - 1;
+              dayBuckets[idx] += hhVal;
+              hasDatedLogs = true;
+            } else {
+              dayBuckets[0] += hhVal;
+              hasDatedLogs = true;
+            }
+          });
+        } else if (Number(a.hh || 0) > 0) {
+          const fallbackDate = a.endDate || a.startDate || '';
+          const dObj = fallbackDate ? new Date(`${fallbackDate}T12:00:00`) : null;
+          if (dObj && !isNaN(dObj.getTime())) {
+            const jsDay = dObj.getDay();
+            const idx = jsDay === 0 ? 6 : jsDay - 1;
+            dayBuckets[idx] += Number(a.hh || 0);
+          } else {
+            dayBuckets[0] += Number(a.hh || 0);
+          }
+          hasDatedLogs = true;
+        }
       });
 
-      const maxVal = Math.max(totalProg, accReal, 10);
-      const w = 440, h = 150, padX = 34, padY = 20;
+      // Calcular acumulado diario hasta el último día con registros (o hasta hoy si hay avance)
+      let lastActiveDayIdx = -1;
+      for (let i = 6; i >= 0; i--) {
+        if (dayBuckets[i] > 0) { lastActiveDayIdx = i; break; }
+      }
+      if (lastActiveDayIdx === -1 && totalReal > 0) {
+        dayBuckets[0] = totalReal;
+        lastActiveDayIdx = 0;
+      }
+
+      let acc = 0;
+      const realPoints = days.map((_, i) => {
+        acc += dayBuckets[i];
+        return Math.round(acc * 10) / 10;
+      });
+
+      const pctExec = totalProg > 0 ? Math.round((totalReal / totalProg) * 100) : 0;
+      if (subtitle) {
+        subtitle.textContent = `Prog: ${totalProg.toFixed(1)} HH · Real: ${totalReal.toFixed(1)} HH (${pctExec}% acumulado)`;
+      }
+
+      const maxVal = Math.max(totalProg, totalReal, 10);
+      const w = 460, h = 195, padX = 42, padY = 24;
       const plotW = w - padX * 2, plotH = h - padY * 2;
 
-      const toXY = (idx, val) => {
+      const toCoord = (idx, val) => {
         const x = padX + (idx / 6) * plotW;
         const y = padY + plotH - (val / maxVal) * plotH;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
+        return { x, y };
       };
 
-      const progPts = progCurve.map((v, i) => toXY(i, v)).join(' ');
-      const realPts = realPoints.map((v, i) => toXY(i, v)).join(' ');
+      const progCoords = progCurve.map((v, i) => toCoord(i, v));
+      const progPtsStr = progCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+
+      const activeRealCoords = lastActiveDayIdx >= 0
+        ? realPoints.slice(0, lastActiveDayIdx + 1).map((v, i) => ({ ...toCoord(i, v), val: v }))
+        : [];
+      const realPtsStr = activeRealCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+
+      const gridLines = [0, 0.5, 1].map(ratio => {
+        const yVal = padY + plotH - ratio * plotH;
+        const lblVal = Math.round(maxVal * ratio);
+        return `
+          <line x1="${padX}" y1="${yVal.toFixed(1)}" x2="${w - padX}" y2="${yVal.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${padX - 6}" y="${(yVal + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#64748b" font-family="monospace">${lblVal}</text>
+        `;
+      }).join('');
 
       container.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" class="w-full h-36">
-          <line x1="${padX}" y1="${padY + plotH}" x2="${w - padX}" y2="${padY + plotH}" stroke="#cbd5e1" stroke-width="1"/>
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="4 3" points="${progPts}"/>
-          <polyline fill="none" stroke="#059669" stroke-width="3" points="${realPts}"/>
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-48">
+          ${gridLines}
+          <line x1="${padX}" y1="${padY + plotH}" x2="${w - padX}" y2="${padY + plotH}" stroke="#94a3b8" stroke-width="1.2"/>
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="5 3" points="${progPtsStr}"/>
+          ${progCoords.map((c, i) => `
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="#2563eb" />
+            ${i === 6 ? `<text x="${c.x.toFixed(1)}" y="${(c.y - 7).toFixed(1)}" text-anchor="end" font-size="9" font-weight="bold" fill="#1d4ed8">${progCurve[i].toFixed(0)} HH</text>` : ''}
+          `).join('')}
+
+          ${activeRealCoords.length > 0 ? `
+            <polyline fill="none" stroke="#059669" stroke-width="3.2" points="${realPtsStr}"/>
+            ${activeRealCoords.map((c, i) => `
+              <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#059669" stroke="#ffffff" stroke-width="1.5" />
+              ${(i === activeRealCoords.length - 1 || i === 0) ? `<text x="${c.x.toFixed(1)}" y="${(c.y + 13).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="bold" fill="#047857">${c.val.toFixed(1)}</text>` : ''}
+            `).join('')}
+          ` : ''}
+
           ${days.map((d, i) => {
-            const [x] = toXY(i, 0).split(',');
-            return `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="bold">${d}</text>`;
+            const x = padX + (i / 6) * plotW;
+            return `<text x="${x.toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9.5" fill="#475569" font-weight="bold">${d}</text>`;
           }).join('')}
         </svg>
       `;
@@ -1646,6 +1989,8 @@
       container.innerHTML = list.map(a => {
         const prog = Number(a.progress || 0);
         const isDone = prog >= 100;
+        const isPlanner = currentUser && currentUser.role === 'PLANNER';
+        const isNoProg = Boolean(a.unplanned) || !a.ot || ['PENDIENTE', 'SIN OT', 'S/OT'].includes(String(a.ot).trim().toUpperCase());
         const barColor = isDone ? 'bg-emerald-600' : prog > 0 ? 'bg-amber-500' : 'bg-slate-300';
         const areaColors = {
           ELEC: 'bg-amber-100 text-amber-900',
@@ -1661,9 +2006,9 @@
               <div class="space-y-1 min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 rounded-lg text-[10px] font-black ${areaColors[a.sheet] || 'bg-slate-100 text-slate-800'}">${a.sheet}</span>
-                  <span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white font-mono text-[11px] font-extrabold">OT ${a.ot || 'PENDIENTE'}</span>
+                  <span class="px-2 py-0.5 rounded-lg ${isNoProg ? 'bg-slate-700 text-slate-100' : 'bg-slate-900 text-white'} font-mono text-[11px] font-extrabold">OT ${a.ot || 'PENDIENTE'}</span>
                   <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-mono text-[11px] font-bold">${a.tag || 'SIN TAG'}</span>
-                  ${a.unplanned ? '<span class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-800 text-[10px] font-black">NO PROGRAMADA</span>' : ''}
+                  ${isNoProg ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black tracking-wide">NO PROGRAMADA</span>' : ''}
                 </div>
                 <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${a.description}</p>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
@@ -1673,7 +2018,7 @@
                 </div>
               </div>
 
-              <!-- Barra avance + Botón PDF afuera + Botón Reportar -->
+              <!-- Barra avance + Botón PDF afuera + Eliminar (Planeamiento) + Botón Reportar -->
               <div class="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
                 <div class="w-24 sm:w-28">
                   <div class="flex justify-between text-[11px] font-mono font-extrabold mb-1">
@@ -1691,6 +2036,12 @@
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                     <span>PDF</span>
                   </button>
+                  ${isPlanner ? `
+                    <button type="button" onclick="event.stopPropagation(); promptDeleteActivity('${a.id}')" title="Eliminar actividad"
+                      class="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 cursor-pointer">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  ` : ''}
                   <span class="px-3 py-2 rounded-xl ${isDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-900 text-white'} text-xs font-extrabold">
                     ${isDone ? 'Ver Detalle' : 'Reportar'}
                   </span>
