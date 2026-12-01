@@ -1325,8 +1325,17 @@
             if (upDesc === 'ACTIVIDAD' || upDesc === 'DESCRIPCIÓN' || upDesc === 'DESCRIPCION' || upDesc === 'PRIORIDAD' || upDesc.startsWith('TOTAL')) continue;
             if (upOt.includes('N° OT') || upOt.includes('OT SHP') || upOt === 'OT') continue;
 
+            const hasValidOt = Boolean(otRaw) && !['PENDIENTE', 'SIN OT', 'S/OT', '-', 'N/A', 'NA'].includes(upOt);
+            const pStart = formatExcelDateCell(row[colProgStart]);
+            const pEnd = formatExcelDateCell(row[colProgEnd]);
+            const rawRealStart = formatExcelDateCell(row[colRealStart]);
+            const rawRealEnd = formatExcelDateCell(row[colRealEnd]);
+
             // Columna X = índice 23 (HH Programadas)
             const hhP = parseCleanHours(row[colHHP] !== '' ? row[colHHP] : row[23]);
+
+            // Ignorar filas que sean solo encabezados o separadores internos sin OT, TAG, HH ni fechas
+            if (!hasValidOt && !tagRaw && hhP === 0 && !pStart && !rawRealStart) continue;
             // Lectura estricta de avance real (Columna O = índice 14) y Estado (Columna AK = índice 36)
             // Evitar leer seriales de fechas de Excel (> 100) como porcentaje de avance
             const rawProgCell = row[colProgress] !== undefined ? row[colProgress] : row[14];
