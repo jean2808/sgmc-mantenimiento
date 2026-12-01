@@ -1288,8 +1288,8 @@
                 else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
                 else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 13) colRealStart = cIdx;
                 else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 13) colRealEnd = cIdx;
-                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 14 && cIdx <= 16) colProgress = cIdx;
-                else if (h.includes('ESTADO') && cIdx >= 15 && cIdx <= 17) colStatus = cIdx;
+                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 13 && cIdx <= 17) colProgress = cIdx;
+                else if (h.includes('ESTADO') && cIdx >= 15 && cIdx <= 18) colStatus = cIdx;
                 else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 17 && cIdx <= 22) colResp = cIdx;
                 else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
                 else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
@@ -1336,31 +1336,41 @@
 
             // Ignorar filas que sean solo encabezados o separadores internos sin OT, TAG, HH ni fechas
             if (!hasValidOt && !tagRaw && hhP === 0 && !pStart && !rawRealStart) continue;
-            // Lectura estricta de avance real (Columna O = índice 14) y Estado (Columna AK = índice 36)
-            // Evitar leer seriales de fechas de Excel (> 100) como porcentaje de avance
-            const rawProgCell = row[colProgress] !== undefined ? row[colProgress] : row[14];
+
+            // Lectura exacta del % Avance inspeccionando tanto la celda nativa de SheetJS (ws[addr]) como su texto formateado (.w)
+            const progColLetter = XLSX.utils.encode_col(colProgress);
+            const nativeProgCell = ws[`${progColLetter}${r + 1}`];
+            const rawProgCell = nativeProgCell ? nativeProgCell.v : row[colProgress];
+            const formattedProgText = nativeProgCell && nativeProgCell.w ? String(nativeProgCell.w).trim() : '';
+
             const statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : (row[36] || '')).trim().toUpperCase();
             const statusCellP = String(row[colStatus] !== undefined ? row[colStatus] : (row[15] || '')).trim().toUpperCase();
 
             let progress = 0;
-            let parsedNum = NaN;
-            if (rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '') {
-              parsedNum = typeof rawProgCell === 'number'
+            if (formattedProgText && formattedProgText.includes('%')) {
+              const pctFromFmt = parseFloat(formattedProgText.replace('%', '').replace(',', '.').trim());
+              if (!isNaN(pctFromFmt) && pctFromFmt >= 0 && pctFromFmt <= 100) {
+                progress = Math.round(pctFromFmt);
+              }
+            } else if (rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '') {
+              const strVal = String(rawProgCell).trim();
+              const hasPctSign = strVal.includes('%');
+              const parsedNum = typeof rawProgCell === 'number'
                 ? rawProgCell
-                : parseFloat(String(rawProgCell).replace('%', '').replace(',', '.').trim());
-            }
+                : parseFloat(strVal.replace('%', '').replace(',', '.').trim());
 
-            if (!isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 100) {
-              // En Excel, 100% suele guardarse como 1 (decimal) o 100 (entero); 0% es 0
-              if (parsedNum > 0 && parsedNum <= 1) {
-                progress = Math.round(parsedNum * 100);
-              } else {
-                progress = Math.round(parsedNum);
+              if (!isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 100) {
+                if (hasPctSign) {
+                  progress = Math.round(parsedNum);
+                } else if (parsedNum > 0 && parsedNum <= 1) {
+                  // Formato porcentaje de Excel (ej. 0.14 = 14%, 0.5 = 50%, 1 = 100%)
+                  progress = Math.round(parsedNum * 100);
+                } else {
+                  progress = Math.round(parsedNum);
+                }
               }
             } else if (statusCellAK === 'EJECUTADO' || statusCellAK === 'COMPLETADO' || statusCellP === 'EJECUTADO') {
               progress = 100;
-            } else {
-              progress = 0;
             }
 
             const responsible = String(row[colResp] || '').trim();
