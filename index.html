@@ -844,278 +844,648 @@
       passInput.focus();
     }
 
-    document.getElementById('login-form').addEventListener('submit', e => {
-      e.preventDefault();
-      const user = document.getElementById('login-username').value.trim().toLowerCase();
-      const pass = document.getElementById('login-password').value;
-      const cred = credentialsMap[user];
-      if (!cred || cred.password !== pass) {
-        showToast('Usuario o contraseña incorrectos.', 'error');
-        return;
+    // ---------------- IMPORTAR EXCEL SEMANAL (DETECCIÓN INTELIGENTE Y CARGA DE AVANCES PREVIOS) ----------------
+    function parseCleanHours(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') {
+        return (val > 0 && val < 5000) ? Math.round(val * 100) / 100 : 0;
       }
-      currentUser = { username: user, ...cred };
-      localStorage.setItem('sgmc_session', JSON.stringify(currentUser));
-      enterApp();
-    });
-
-    function logout() {
-      currentUser = null;
-      localStorage.removeItem('sgmc_session');
-      document.getElementById('app-view').classList.add('hidden');
-      document.getElementById('login-view').classList.remove('hidden');
-      document.getElementById('login-password').value = '';
+      const cleaned = String(val).replace(',', '.').replace(/[^\d.-]/g, '');
+      const num = parseFloat(cleaned);
+      return (!isNaN(num) && num > 0 && num < 5000) ? Math.round(num * 100) / 100 : 0;
     }
 
-    function enterApp() {
-      document.getElementById('login-view').classList.add('hidden');
-      document.getElementById('app-view').classList.remove('hidden');
-
-      document.getElementById('role-badge').textContent = currentUser.role === 'PLANNER' ? 'PLANEAMIENTO' : `SUP. ${currentUser.area}`;
-      document.getElementById('header-subtitle').textContent = currentUser.label;
-
-      const isPlanner = currentUser.role === 'PLANNER';
-      document.getElementById('planner-panel').classList.toggle('hidden', !isPlanner);
-      const btnUsers = document.getElementById('btn-manage-users');
-      btnUsers.classList.toggle('hidden', !isPlanner);
-      if (isPlanner) btnUsers.classList.add('flex');
-
-      const areaPills = document.getElementById('area-filter-pills');
-      if (!isPlanner) {
-        activeAreaFilter = currentUser.area;
-        areaPills.classList.add('hidden');
-      } else {
-        activeAreaFilter = 'ALL';
-        areaPills.classList.remove('hidden');
-      }
-
-      renderAll();
-    }
-
-    // ---------------- SEMANAS & ELIMINACIÓN ----------------
-    function getActiveWeek() {
-      return weeksStore[activeWeekId] || Object.values(weeksStore)[0];
-    }
-
-    function renderWeekSelector() {
-      const sel = document.getElementById('week-selector');
-      const keys = Object.keys(weeksStore);
-      if (!activeWeekId || !weeksStore[activeWeekId]) activeWeekId = keys[0];
-      sel.innerHTML = keys.map(k => `<option value="${k}" ${k === activeWeekId ? 'selected' : ''}>${weeksStore[k].weekLabel} (${weeksStore[k].weekCode})</option>`).join('');
-    }
-
-    function changeActiveWeek(weekId) {
-      activeWeekId = weekId;
-      renderAll();
-    }
-
-    function promptDeleteWeek(weekId) {
-      if (Object.keys(weeksStore).length <= 1) {
-        showToast('Debe existir al menos una semana en el sistema.', 'error');
-        return;
-      }
-      const w = weeksStore[weekId];
-      if (!w) return;
-      weekIdPendingDelete = weekId;
-      document.getElementById('delete-week-message').textContent = `¿Estás seguro de eliminar "${w.weekLabel} (${w.weekCode})" y todos sus reportes? Esta acción no se puede deshacer.`;
-      document.getElementById('delete-week-modal').classList.remove('hidden');
-    }
-
-    function closeDeleteWeekModal() {
-      weekIdPendingDelete = null;
-      document.getElementById('delete-week-modal').classList.add('hidden');
-    }
-
-    async function confirmDeleteWeek() {
-      if (!weekIdPendingDelete) return;
-      const targetId = weekIdPendingDelete;
-      delete weeksStore[targetId];
-      await deleteWeekLocal(targetId);
-      if (supabaseClient) {
-        try {
-          await supabaseClient.from('sgmc_weeks').delete().eq('week_id', targetId);
-        } catch (e) {}
-      }
-      activeWeekId = Object.keys(weeksStore)[0];
-      closeDeleteWeekModal();
-      renderAll();
-      showToast(`Semana ${targetId} eliminada correctamente.`, 'success');
-    }
-
-    // ---------------- PESTAÑAS PLANEAMIENTO ----------------
-    function switchPlannerTab(tab) {
-      ['summary', 'personnel', 'history'].forEach(t => {
-        document.getElementById(`planner-tab-${t}`).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById(`ptab-${t}`);
-        if (t === tab) {
-          btn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold shrink-0 cursor-pointer';
-        } else {
-          btn.className = 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 cursor-pointer';
+    function parseProgressCell(val, statusText) {
+      const upSt = String(statusText || '').trim().toUpperCase();
+      if (val !== null && val !== undefined && val !== '') {
+        let num = typeof val === 'number' ? val : parseFloat(String(val).replace('%', '').replace(',', '.').trim());
+        if (!isNaN(num)) {
+          if (num > 0 && num <= 1) num = num * 100;
+          num = Math.min(100, Math.max(0, Math.round(num)));
+          if (num > 0) return num;
         }
-      });
-      if (tab === 'personnel') renderPersonnelTable();
-      if (tab === 'history') renderWeeksHistory();
+      }
+      if (upSt.includes('EJECUTADO') || upSt.includes('COMPLETADO') || upSt === '100%') return 100;
+      return 0;
     }
 
-    // ---------------- PERSONAL (EDICIÓN DIRECTA Y EXPORTACIÓN REAL) ----------------
-    function savePersonnelRoster() {
-      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
-      const w = getActiveWeek();
-      if (w) pushWeekToCloud(w);
+    function formatExcelDateCell(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 30000 && val < 60000) {
+        const totalSeconds = Math.round((val - 25569) * 86400);
+        const d = new Date(totalSeconds * 1000);
+        const datePart = d.toISOString().slice(0, 10);
+        const frac = val - Math.floor(val);
+        if (frac > 0.0001) {
+          const hh = String(d.getUTCHours()).padStart(2, '0');
+          const mm = String(d.getUTCMinutes()).padStart(2, '0');
+          return `${datePart} ${hh}:${mm}`;
+        }
+        return datePart;
+      }
+      return String(val).trim();
     }
 
-    function renderPersonnelTable() {
-      const tbody = document.getElementById('personnel-table-body');
-      tbody.innerHTML = personnelRoster.map((p, idx) => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-2 py-1.5">
-            <input type="text" value="${p.dni || ''}" onchange="updatePersonnelField(${idx}, 'dni', this.value)"
-              class="w-24 px-2 py-1 rounded-lg border border-slate-200 font-mono text-xs font-bold" />
-          </td>
-          <td class="px-2 py-1.5">
-            <input type="text" value="${p.name || ''}" onchange="updatePersonnelField(${idx}, 'name', this.value.toUpperCase())"
-              class="w-full min-w-[180px] px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold" />
-          </td>
-          <td class="px-2 py-1.5">
-            <input type="text" value="${p.position || ''}" onchange="updatePersonnelField(${idx}, 'position', this.value.toUpperCase())"
-              class="w-full min-w-[150px] px-2 py-1 rounded-lg border border-slate-200 text-xs" />
-          </td>
-          <td class="px-2 py-1.5">
-            <select onchange="updatePersonnelField(${idx}, 'area', this.value)"
-              class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white">
-              <option value="ELEC" ${p.area === 'ELEC' ? 'selected' : ''}>ELEC</option>
-              <option value="INST" ${p.area === 'INST' ? 'selected' : ''}>INST</option>
-              <option value="AAC" ${p.area === 'AAC' ? 'selected' : ''}>AAC</option>
-              <option value="PG" ${p.area === 'PG' ? 'selected' : ''}>PG</option>
-            </select>
-          </td>
-          <td class="px-2 py-1.5">
-            <select onchange="updatePersonnelField(${idx}, 'role', this.value)"
-              class="px-2 py-1 rounded-lg border ${p.role === 'SUPERVISOR' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-800'} text-xs font-extrabold">
-              <option value="TECNICO" ${p.role === 'TECNICO' ? 'selected' : ''}>TÉCNICO</option>
-              <option value="SUPERVISOR" ${p.role === 'SUPERVISOR' ? 'selected' : ''}>SUPERVISOR</option>
-            </select>
-          </td>
-          <td class="px-2 py-1.5 text-center">
-            <button type="button" onclick="removePersonnelRow(${idx})" title="Eliminar trabajador"
-              class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </td>
-        </tr>
-      `).join('');
-      lucide.createIcons();
+    function extractDateAndTime(rawStr, fallbackTime) {
+      const s = String(rawStr || '').trim();
+      if (!s) return { date: '', time: fallbackTime };
+      const mIso = s.match(/(\d{4}-\d{2}-\d{2})(?:[T\s]+(\d{1,2}:\d{2}))?/);
+      if (mIso) return { date: mIso[1], time: mIso[2] ? mIso[2].padStart(5, '0') : fallbackTime };
+      const mLat = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}:\d{2}))?/);
+      if (mLat) {
+        const yr = mLat[3].length === 2 ? `20${mLat[3]}` : mLat[3];
+        const iso = `${yr}-${mLat[2].padStart(2, '0')}-${mLat[1].padStart(2, '0')}`;
+        return { date: iso, time: mLat[4] ? mLat[4].padStart(5, '0') : fallbackTime };
+      }
+      return { date: s.slice(0, 10), time: fallbackTime };
     }
 
-    function updatePersonnelField(index, field, value) {
-      if (!personnelRoster[index]) return;
-      personnelRoster[index][field] = value.trim();
-      savePersonnelRoster();
-      showToast('Datos de personal actualizados.', 'success');
-    }
-
-    function addNewPersonnelRow() {
-      personnelRoster.unshift({
-        id: 'p-' + Date.now(),
-        dni: '',
-        name: 'NUEVO TRABAJADOR',
-        position: 'TECNICO',
-        area: 'ELEC',
-        role: 'TECNICO'
-      });
-      savePersonnelRoster();
-      renderPersonnelTable();
-    }
-
-    function removePersonnelRow(index) {
-      personnelRoster.splice(index, 1);
-      savePersonnelRoster();
-      renderPersonnelTable();
-      showToast('Registro eliminado del padrón.', 'info');
-    }
-
-    function exportCurrentPersonnelExcel() {
-      if (!window.XLSX) return;
-      const rows = personnelRoster.map(p => ({
-        'DNI': p.dni || '',
-        'APELLIDOS Y NOMBRES': p.name || '',
-        'PUESTO DE TRABAJO': p.position || '',
-        'ESPECIALIDAD': p.area || 'ELEC',
-        'CARGO': p.role || 'TECNICO'
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Personal_SGMC');
-      const today = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Padron_Personal_SGMC_${today}.xlsx`);
-      showToast(`Exportados ${rows.length} trabajadores actuales.`, 'success');
-    }
-
-    function handlePersonnelUpload(event) {
+    function handleExcelUpload(event) {
       const file = event.target.files[0];
       if (!file || !window.XLSX) return;
       const reader = new FileReader();
-      reader.onload = e => {
-        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json(sheet);
-        const imported = [];
-        json.forEach((r, idx) => {
-          const name = String(r['APELLIDOS Y NOMBRES'] || r['NOMBRES'] || r['Nombre'] || '').trim().toUpperCase();
-          if (!name) return;
-          const dni = String(r['DNI'] || r['dni'] || '').trim();
-          const pos = String(r['PUESTO DE TRABAJO'] || r['PUESTO'] || r['Puesto'] || '').trim().toUpperCase();
-          const rawArea = String(r['ESPECIALIDAD'] || r['AREA'] || 'ELEC').trim().toUpperCase();
-          const area = ['ELEC', 'INST', 'AAC', 'PG'].includes(rawArea) ? rawArea : 'ELEC';
-          const rawRole = String(r['CARGO'] || pos || '').toUpperCase();
-          const role = rawRole.includes('SUPERVISOR') ? 'SUPERVISOR' : 'TECNICO';
-          imported.push({ id: `imp-${Date.now()}-${idx}`, dni, name, position: pos || role, area, role });
+      reader.onload = async e => {
+        const arr = new Uint8Array(e.target.result);
+        const wb = XLSX.read(arr, { type: 'array' });
+        let binary = '';
+        for (let i = 0; i < arr.byteLength; i++) binary += String.fromCharCode(arr[i]);
+        const b64 = btoa(binary);
+
+        const matchWeek = file.name.match(/S(\d{1,2})/i);
+        const weekCode = matchWeek ? `S${matchWeek[1].padStart(2, '0')}` : `S${new Date().getDate()}`;
+        const targetSheets = ['ELEC', 'INST', 'AAC', 'PG'];
+        const parsedActs = [];
+
+        targetSheets.forEach(shName => {
+          const ws = wb.Sheets[shName];
+          if (!ws) return;
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+          // Detectar dinámicamente la fila de encabezados y las columnas reales
+          let headerRowIdx = -1;
+          let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
+          let colRealStart = 12, colRealEnd = 13, colProgress = 14, colStatus = 15, colResp = 17;
+          let colHHP = 23, colQTec = 24, colDurZ = 25, colHHReal = 26, colStatusAK = 36, colObs = 40;
+
+          for (let r = 0; r < Math.min(15, rows.length); r++) {
+            const rowStrs = rows[r].map(c => String(c || '').trim().toUpperCase());
+            const joined = rowStrs.join(' | ');
+            if (joined.includes('OT') || joined.includes('ACTIVIDAD') || joined.includes('DESCRIPCI') || joined.includes('TAG')) {
+              headerRowIdx = r;
+              rowStrs.forEach((h, cIdx) => {
+                if (h === 'ITEM' || h === 'ÍTEM') colItem = cIdx;
+                else if (h.includes('OT') && !h.includes('TOTAL')) colOt = cIdx;
+                else if (h.includes('TAG') || h.includes('06 DÍGITOS') || h.includes('06 DIGITOS')) colTag = cIdx;
+                else if (h.includes('REFERENCIA') || h.includes('EQUIPO')) colRef = cIdx;
+                else if (h.includes('TIPO')) colTipo = cIdx;
+                else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
+                else if (h.includes('INICIO') && cIdx < 12) colProgStart = cIdx;
+                else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
+                else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
+                else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 15) colRealEnd = cIdx;
+                else if (h.includes('AVANCE') || h === '%') colProgress = cIdx;
+                else if (h.includes('ESTADO') && cIdx < 20) colStatus = cIdx;
+                else if (h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) colResp = cIdx;
+                else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
+                else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
+                else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
+                else if (h.includes('ESTADO') && cIdx >= 30) colStatusAK = cIdx;
+                else if (h.includes('OBSERVA') || h.includes('COMENTARIO')) colObs = cIdx;
+              });
+              break;
+            }
+          }
+
+          const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 6;
+
+          for (let r = startRow; r < rows.length; r++) {
+            const row = rows[r];
+            const itemVal = String(row[colItem] || '').trim();
+            const otRaw = String(row[colOt] || '').trim();
+            const tagRaw = String(row[colTag] || '').trim();
+            const refRaw = String(row[colRef] || '').trim();
+            const tipoRaw = String(row[colTipo] || '').trim();
+            let desc = String(row[colDesc] || '').trim();
+
+            if (!desc || desc.length < 4) {
+              for (let c = 3; c <= 10; c++) {
+                const cand = String(row[c] || '').trim();
+                if (cand.length > desc.length && !/^\d+(\.\d+)?$/.test(cand)) desc = cand;
+              }
+            }
+
+            const upDesc = desc.toUpperCase();
+            const upOt = otRaw.toUpperCase();
+            if (!desc || desc.length < 4) continue;
+            if (upDesc === 'ACTIVIDAD' || upDesc === 'DESCRIPCIÓN' || upDesc === 'DESCRIPCION' || upDesc === 'PRIORIDAD' || upDesc.startsWith('TOTAL')) continue;
+            if (upOt.includes('N° OT') || upOt.includes('OT SHP') || upOt === 'OT') continue;
+
+            // Columna X = índice 23 (HH Programadas)
+            const hhP = parseCleanHours(row[colHHP] !== '' ? row[colHHP] : row[23]);
+            const pStart = formatExcelDateCell(row[colProgStart]);
+            const pEnd = formatExcelDateCell(row[colProgEnd]);
+
+            // Lectura de avance y ejecución real ya cargados en el Excel (Cols M, N, O, P, R, Y, Z, AA, AK, AO)
+            const rawRealStart = formatExcelDateCell(row[colRealStart]);
+            const rawRealEnd = formatExcelDateCell(row[colRealEnd]);
+            const statusCell = String(row[colStatusAK] || row[colStatus] || '').trim().toUpperCase();
+            const progress = parseProgressCell(row[colProgress], statusCell);
+            const responsible = String(row[colResp] || '').trim();
+            const obsText = String(row[colObs] || '').trim();
+
+            const qTecExcel = Math.round(parseCleanHours(row[colQTec]));
+            const durZExcel = parseCleanHours(row[colDurZ]);
+            let hhRealExcel = parseCleanHours(row[colHHReal]);
+            if (hhRealExcel === 0 && qTecExcel > 0 && durZExcel > 0) {
+              hhRealExcel = Math.round(qTecExcel * durZExcel * 100) / 100;
+            }
+
+            const finalStatus = progress >= 100
+              ? 'EJECUTADO'
+              : (progress > 0 || statusCell.includes('PROCESO') || hhRealExcel > 0)
+                ? 'EN PROCESO'
+                : 'PENDIENTE';
+
+            const startParsed = extractDateAndTime(rawRealStart, '07:00');
+            const endParsed = extractDateAndTime(rawRealEnd, '19:00');
+
+            // Si la OT ya viene reportada desde el Excel, reconstruir su jornada consolidada inicial
+            const initialLogs = [];
+            if (progress > 0 || hhRealExcel > 0 || rawRealStart || rawRealEnd || finalStatus === 'EJECUTADO') {
+              const execNames = responsible
+                ? responsible.split(/[,;/]+/).map(s => s.trim()).filter(Boolean)
+                : ['Personal registrado en Excel'];
+              const effQTec = qTecExcel > 0 ? qTecExcel : Math.max(1, execNames.length);
+              const effHH = hhRealExcel > 0 ? hhRealExcel : (progress >= 100 ? hhP : 0);
+
+              initialLogs.push({
+                id: `log-xls-${weekCode}-${shName}-${r}`,
+                date: startParsed.date || endParsed.date || new Date().toISOString().slice(0, 10),
+                startTime: startParsed.time || '07:00',
+                endTime: endParsed.time || '19:00',
+                supervisor: responsible || 'Cargado desde Excel',
+                technicians: execNames,
+                qTec: effQTec,
+                hh: effHH,
+                progressAfter: progress,
+                workDesc: obsText || 'Ejecución registrada en programa Excel importado.',
+                observations: obsText,
+                photos: []
+              });
+            }
+
+            parsedActs.push({
+              id: `act-${weekCode}-${shName}-${r}`,
+              sheet: shName,
+              rowIndex: r + 1,
+              item: itemVal || `${r - startRow + 1}`,
+              ot: otRaw,
+              tag: tagRaw,
+              reference: refRaw,
+              maintType: tipoRaw,
+              progStart: pStart,
+              progEnd: pEnd,
+              description: desc,
+              hhP,
+              hh: initialLogs.length > 0 ? initialLogs[0].hh : hhRealExcel,
+              qTec: initialLogs.length > 0 ? initialLogs[0].qTec : qTecExcel,
+              progress,
+              status: finalStatus,
+              responsible,
+              startDate: startParsed.date || '',
+              endDate: endParsed.date || '',
+              observations: obsText,
+              unplanned: false,
+              logs: initialLogs
+            });
+          }
         });
-        if (imported.length > 0) {
-          personnelRoster = imported;
-          savePersonnelRoster();
-          renderPersonnelTable();
-          showToast(`Se cargaron ${imported.length} trabajadores correctamente.`, 'success');
+
+        if (parsedActs.length === 0) {
+          showToast('No se encontraron actividades válidas en hojas ELEC, INST, AAC o PG.', 'error');
+          return;
         }
+
+        const preDoneCount = parsedActs.filter(a => a.progress >= 100).length;
+        weeksStore[weekCode] = {
+          weekId: weekCode,
+          weekCode,
+          weekLabel: `Semana ${weekCode.replace('S', '')}`,
+          programName: file.name,
+          uploadedAt: new Date().toLocaleDateString('es-PE'),
+          rawWorkbookBase64: b64,
+          activities: parsedActs
+        };
+        activeWeekId = weekCode;
+        await saveWeekLocal(weeksStore[weekCode]);
+        await pushWeekToCloud(weeksStore[weekCode]);
+        renderAll();
+        showToast(`Programa ${weekCode} cargado (${parsedActs.length} OTs · ${preDoneCount} ya al 100%).`, 'success');
       };
       reader.readAsArrayBuffer(file);
       event.target.value = '';
     }
 
-    // ---------------- HISTORIAL DE SEMANAS ----------------
     function renderWeeksHistory() {
       const grid = document.getElementById('weeks-history-grid');
-      grid.innerHTML = Object.values(weeksStore).map(w => {
+      const keys = Object.keys(weeksStore);
+      grid.innerHTML = keys.map(k => {
+        const w = weeksStore[k];
         const acts = w.activities || [];
+        const done = acts.filter(a => Number(a.progress || 0) >= 100).length;
         const hhP = acts.reduce((s, a) => s + Number(a.hhP || 0), 0);
         const hhR = acts.reduce((s, a) => s + Number(a.hh || 0), 0);
-        const done = acts.filter(a => Number(a.progress || 0) >= 100).length;
         return `
-          <div class="p-3.5 rounded-2xl border ${w.weekId === activeWeekId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono text-[10px] font-black">${w.weekCode}</span>
-                <h4 class="text-sm font-black text-slate-900 mt-1">${w.weekLabel}</h4>
-                <p class="text-[11px] text-slate-500">Cargado: ${w.uploadedAt || '-'}</p>
-              </div>
-              <button type="button" onclick="promptDeleteWeek('${w.weekId}')"
-                class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-extrabold flex items-center gap-1 cursor-pointer">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                <span>Eliminar</span>
-              </button>
+          <div class="p-3.5 rounded-2xl border ${k === activeWeekId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sm text-slate-900">${w.weekLabel} (${w.weekCode})</span>
+              <span class="text-[10px] font-bold text-slate-500">${w.uploadedAt || ''}</span>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 text-center bg-white p-2 rounded-xl border border-slate-100 text-xs">
-              <div><span class="text-[10px] text-slate-400 block">OTs</span><strong class="font-mono">${done}/${acts.length}</strong></div>
-              <div><span class="text-[10px] text-slate-400 block">HH Prog</span><strong class="font-mono text-blue-700">${hhP.toFixed(1)}</strong></div>
-              <div><span class="text-[10px] text-slate-400 block">HH Real</span><strong class="font-mono text-emerald-700">${hhR.toFixed(1)}</strong></div>
+            <p class="text-[11px] text-slate-600 truncate">${w.programName || 'Programa semanal'}</p>
+            <div class="flex items-center justify-between text-xs font-mono pt-1 border-t border-slate-100">
+              <span>OTs: <strong>${done}/${acts.length}</strong></span>
+              <span>HH: <strong class="text-blue-700">${hhP.toFixed(0)}</strong> / <strong class="text-emerald-700">${hhR.toFixed(1)}</strong></span>
             </div>
-            <button type="button" onclick="changeActiveWeek('${w.weekId}')"
-              class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">
-              Abrir Semana
-            </button>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button onclick="changeActiveWeek('${k}')" class="flex-1 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Ver</button>
+              <button onclick="exportUpdatedExcelForWeek('${k}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer" title="Exportar">Excel</button>
+              <button onclick="promptDeleteWeek('${k}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer" title="Eliminar semana">Eliminar</button>
+            </div>
           </div>
         `;
       }).join('');
-      lucide.createIcons();
+    }
+
+    // ---------------- IMPORTAR EXCEL SEMANAL (DETECCIÓN INTELIGENTE DE COLUMNAS) ----------------
+    function parseCleanHours(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') {
+        return (val > 0 && val < 5000) ? Math.round(val * 100) / 100 : 0;
+      }
+      const cleaned = String(val).replace(',', '.').replace(/[^\d.-]/g, '');
+      const num = parseFloat(cleaned);
+      return (!isNaN(num) && num > 0 && num < 5000) ? Math.round(num * 100) / 100 : 0;
+    }
+
+    function formatExcelDateCell(val) {
+      if (!val) return '';
+      if (typeof val === 'number' && val > 30000 && val < 60000) {
+        const utcDays = Math.floor(val - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        return d.toISOString().slice(0, 10);
+      }
+      return String(val).trim();
+    }
+
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !window.XLSX) return;
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const arr = new Uint8Array(e.target.result);
+        const wb = XLSX.read(arr, { type: 'array' });
+        let binary = '';
+        for (let i = 0; i < arr.byteLength; i++) binary += String.fromCharCode(arr[i]);
+        const b64 = btoa(binary);
+
+        const matchWeek = file.name.match(/S(\d{1,2})/i);
+        const weekCode = matchWeek ? `S${matchWeek[1].padStart(2, '0')}` : `S${new Date().getDate()}`;
+        const targetSheets = ['ELEC', 'INST', 'AAC', 'PG'];
+        const parsedActs = [];
+
+        targetSheets.forEach(shName => {
+          const ws = wb.Sheets[shName];
+          if (!ws) return;
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+          // Detectar dinámicamente la fila de encabezados y las columnas reales
+          let headerRowIdx = -1;
+          let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
+
+          for (let r = 0; r < Math.min(15, rows.length); r++) {
+            const rowStrs = rows[r].map(c => String(c || '').trim().toUpperCase());
+            const joined = rowStrs.join(' | ');
+            if (joined.includes('OT') || joined.includes('ACTIVIDAD') || joined.includes('DESCRIPCI') || joined.includes('TAG')) {
+              headerRowIdx = r;
+              rowStrs.forEach((h, cIdx) => {
+                if (h === 'ITEM' || h === 'ÍTEM') colItem = cIdx;
+                else if (h.includes('OT') && !h.includes('TOTAL')) colOt = cIdx;
+                else if (h.includes('TAG') || h.includes('06 DÍGITOS') || h.includes('06 DIGITOS')) colTag = cIdx;
+                else if (h.includes('REFERENCIA') || h.includes('EQUIPO')) colRef = cIdx;
+                else if (h.includes('TIPO')) colTipo = cIdx;
+                else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
+                else if (h.includes('INICIO') && cIdx < 15) colProgStart = cIdx;
+                else if (h.includes('FIN') && cIdx < 15) colProgEnd = cIdx;
+              });
+              break;
+            }
+          }
+
+          const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 6;
+
+          for (let r = startRow; r < rows.length; r++) {
+            const row = rows[r];
+            const itemVal = String(row[colItem] || '').trim();
+            const otRaw = String(row[colOt] || '').trim();
+            const tagRaw = String(row[colTag] || '').trim();
+            const refRaw = String(row[colRef] || '').trim();
+            const tipoRaw = String(row[colTipo] || '').trim();
+            let desc = String(row[colDesc] || '').trim();
+
+            // Si la columna de actividad está vacía, buscar la celda de texto más larga entre columnas D y K
+            if (!desc || desc.length < 4) {
+              for (let c = 3; c <= 10; c++) {
+                const cand = String(row[c] || '').trim();
+                if (cand.length > desc.length && !/^\d+(\.\d+)?$/.test(cand)) desc = cand;
+              }
+            }
+
+            const upDesc = desc.toUpperCase();
+            const upOt = otRaw.toUpperCase();
+            // Filtrar encabezados residuales, totales o filas vacías
+            if (!desc || desc.length < 4) continue;
+            if (upDesc === 'ACTIVIDAD' || upDesc === 'DESCRIPCIÓN' || upDesc === 'DESCRIPCION' || upDesc === 'PRIORIDAD' || upDesc.startsWith('TOTAL')) continue;
+            if (upOt.includes('N° OT') || upOt.includes('OT SHP') || upOt === 'OT') continue;
+
+            // Columna X = índice 23 (0-based: A=0 ... X=23)
+            const hhP = parseCleanHours(row[23]);
+            const pStart = formatExcelDateCell(row[colProgStart]);
+            const pEnd = formatExcelDateCell(row[colProgEnd]);
+
+            parsedActs.push({
+              id: `act-${weekCode}-${shName}-${r}`,
+              sheet: shName,
+              rowIndex: r + 1,
+              item: itemVal || `${r - startRow + 1}`,
+              ot: otRaw,
+              tag: tagRaw,
+              reference: refRaw,
+              maintType: tipoRaw,
+              progStart: pStart,
+              progEnd: pEnd,
+              description: desc,
+              hhP,
+              hh: 0,
+              qTec: 0,
+              progress: 0,
+              status: 'PENDIENTE',
+              responsible: '',
+              startDate: '',
+              endDate: '',
+              observations: '',
+              unplanned: false,
+              logs: []
+            });
+          }
+        });
+
+        if (parsedActs.length === 0) {
+          showToast('No se encontraron actividades válidas en hojas ELEC, INST, AAC o PG.', 'error');
+          return;
+        }
+
+        weeksStore[weekCode] = {
+          weekId: weekCode,
+          weekCode,
+          weekLabel: `Semana ${weekCode.replace('S', '')}`,
+          programName: file.name,
+          uploadedAt: new Date().toLocaleDateString('es-PE'),
+          rawWorkbookBase64: b64,
+          activities: parsedActs
+        };
+        activeWeekId = weekCode;
+        await saveWeekLocal(weeksStore[weekCode]);
+        await pushWeekToCloud(weeksStore[weekCode]);
+        renderAll();
+        showToast(`Programa ${weekCode} cargado (${parsedActs.length} OTs limpias).`, 'success');
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+    // ---------------- EXPORTAR FICHA TÉCNICA PDF (FORMATO OFICIAL 4 SECCIONES) ----------------
+    function exportSingleOtPdf(activityIdParam) {
+      const week = getActiveWeek();
+      const actId = activityIdParam || document.getElementById('report-activity-id').value;
+      const act = (week.activities || []).find(a => a.id === actId);
+      if (!act || !window.jspdf) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 12;
+      const contentW = pageW - margin * 2;
+
+      // 1. ENCABEZADO OSCURO REDONDEADO CON INSIGNIA SGMC
+      doc.setFillColor(15, 23, 42);
+      doc.roundedRect(margin, 10, contentW, 24, 3, 3, 'F');
+
+      // Insignia amarilla SGMC a la izquierda
+      doc.setFillColor(245, 158, 11);
+      doc.roundedRect(margin + 4, 13.5, 17, 17, 2.5, 2.5, 'F');
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('SGMC', margin + 12.5, 23.2, { align: 'center' });
+
+      // Título principal y subtítulo
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('REPORTE TÉCNICO DE ORDEN DE TRABAJO (OT)', margin + 25, 19.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text(`Planta Beneficio Nueva · ${week.weekCode} (${week.weekLabel}) · Especialidad: ${act.sheet}`, margin + 25, 26.5);
+
+      // Número de OT y Avance a la derecha
+      doc.setTextColor(251, 191, 36);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.text(`OT: ${act.ot || 'PENDIENTE'}`, pageW - margin - 5, 19.5, { align: 'right' });
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(9);
+      doc.text(`AVANCE: ${Number(act.progress || 0)}%`, pageW - margin - 5, 26.5, { align: 'right' });
+
+      let y = 39;
+
+      // 2. SECCIÓN 1: IDENTIFICACIÓN Y PROGRAMACIÓN DE LA ACTIVIDAD
+      const descLines = doc.splitTextToSize(`ACTIVIDAD: ${String(act.description || '').toUpperCase()}`, contentW - 8);
+      const sec1Height = 25 + descLines.length * 4.2;
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(margin, y, contentW, sec1Height, 2.5, 2.5, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(29, 78, 216);
+      doc.text('1. IDENTIFICACIÓN Y PROGRAMACIÓN DE LA ACTIVIDAD', margin + 4, y + 6);
+
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`ITEM: ${act.item || '-'}`, margin + 4, y + 12.5);
+      doc.text(`06 DÍGITOS / TAG: ${act.tag || 'SIN TAG'}`, margin + 38, y + 12.5);
+      doc.text(`TIPO MANTTO: ${act.maintType || '-'}`, margin + 98, y + 12.5);
+      doc.text(`ESTADO (COL AK): ${act.status || 'PENDIENTE'}`, pageW - margin - 4, y + 12.5, { align: 'right' });
+
+      doc.text(`REFERENCIA / EQUIPO: ${act.reference || '-'}`, margin + 4, y + 18.5);
+      const progRange = act.progStart ? `${act.progStart} al ${act.progEnd || act.progStart}` : week.weekLabel;
+      doc.text(`PROGRAMADO: ${progRange} (${Number(act.hhP || 0).toFixed(1)} HH.P)`, margin + 98, y + 18.5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(descLines, margin + 4, y + 24.5);
+
+      y += sec1Height + 4;
+
+      // 3. SECCIÓN 2: RESUMEN CONSOLIDADO DE EJECUCIÓN REAL
+      const logs = act.logs || [];
+      const firstLog = logs[0];
+      const lastLog = logs[logs.length - 1];
+      const startRealStr = firstLog ? `${firstLog.date} ${firstLog.startTime}` : 'Pendiente';
+      const endRealStr = lastLog ? `${lastLog.date} ${lastLog.endTime}` : 'Pendiente';
+
+      const allTechsSet = new Set();
+      logs.forEach(l => (l.technicians || []).forEach(t => allTechsSet.add(t)));
+      const executorsStr = allTechsSet.size > 0 ? Array.from(allTechsSet).join(', ') : 'Sin ejecutores registrados';
+      const execLines = doc.splitTextToSize(`Ejecutores (Col R): ${executorsStr}`, contentW - 8);
+      const sec2Height = 19 + execLines.length * 4;
+
+      doc.setFillColor(239, 246, 255);
+      doc.setDrawColor(191, 219, 254);
+      doc.roundedRect(margin, y, contentW, sec2Height, 2.5, 2.5, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(29, 78, 216);
+      doc.text('2. RESUMEN CONSOLIDADO DE EJECUCIÓN REAL (COLUMNAS M, N, O, P, R, Y, Z, AA, AI)', margin + 4, y + 6);
+
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Inicio Real (M): ${startRealStr}`, margin + 4, y + 12.5);
+      doc.text(`Fin Real (N): ${endRealStr}`, margin + 68, y + 12.5);
+      doc.text(`Total HH Reales (AA): ${Number(act.hh || 0).toFixed(1)} HH`, pageW - margin - 4, y + 12.5, { align: 'right' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.text(execLines, margin + 4, y + 18.5);
+
+      y += sec2Height + 6;
+
+      // 4. SECCIÓN 3: BITÁCORA DE JORNADAS DIARIAS REPORTADAS EN CAMPO
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(15, 23, 42);
+      doc.text('3. BITÁCORA DE JORNADAS DIARIAS REPORTADAS EN CAMPO', margin, y);
+      y += 4;
+
+      if (logs.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Aún no se han registrado jornadas diarias en esta Orden de Trabajo.', margin + 2, y + 4);
+        y += 10;
+      } else {
+        logs.forEach((l, idx) => {
+          const hoursDay = l.qTec > 0 ? Math.round((Number(l.hh || 0) / l.qTec) * 10) / 10 : 0;
+          const supLine = doc.splitTextToSize(`Supervisor: ${l.supervisor} · Personal: ${(l.technicians || []).join(', ')}`, contentW - 8);
+          const workLine = doc.splitTextToSize(`Trabajo: ${l.workDesc}${l.observations ? ' | Obs: ' + l.observations : ''}`, contentW - 8);
+          const cardH = 10 + supLine.length * 3.8 + workLine.length * 3.8;
+
+          if (y + cardH > pageH - 25) {
+            doc.addPage();
+            y = 16;
+          }
+
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(203, 213, 225);
+          doc.roundedRect(margin, y, contentW, cardH, 2, 2, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.2);
+          doc.setTextColor(15, 23, 42);
+          doc.text(`Jornada #${idx + 1} · Fecha: ${l.date} (${l.startTime} - ${l.endTime})`, margin + 4, y + 5.5);
+
+          doc.setTextColor(29, 78, 216);
+          doc.text(`${l.qTec} téc × ${hoursDay} h = ${Number(l.hh || 0).toFixed(1)} HH · Avance: ${l.progressAfter}%`, pageW - margin - 4, y + 5.5, { align: 'right' });
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.8);
+          doc.setTextColor(71, 85, 105);
+          doc.text(supLine, margin + 4, y + 10.5);
+
+          doc.setTextColor(15, 23, 42);
+          doc.text(workLine, margin + 4, y + 10.5 + supLine.length * 3.8);
+
+          y += cardH + 3;
+        });
+      }
+
+      y += 3;
+
+      // 5. SECCIÓN 4: EVIDENCIA FOTOGRÁFICA ADJUNTA
+      const allPhotos = [];
+      logs.forEach((l, jIdx) => {
+        (l.photos || []).forEach(ph => allPhotos.push({ ...ph, date: l.date, jornada: jIdx + 1 }));
+      });
+
+      if (y > pageH - 45) {
+        doc.addPage();
+        y = 16;
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`4. EVIDENCIA FOTOGRÁFICA ADJUNTA (${allPhotos.length} FOTOGRAFÍA(S))`, margin, y);
+      y += 5;
+
+      if (allPhotos.length === 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('No se adjuntaron fotografías en esta Orden de Trabajo.', margin + 2, y + 3);
+      } else {
+        const imgW = 58;
+        const imgH = 42;
+        let xImg = margin;
+        allPhotos.forEach((ph, pIdx) => {
+          if (y + imgH + 8 > pageH - 14) {
+            doc.addPage();
+            y = 16;
+            xImg = margin;
+          }
+          try {
+            doc.addImage(ph.dataUrl, 'JPEG', xImg, y, imgW, imgH);
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(xImg, y, imgW, imgH);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`Jornada #${ph.jornada} · ${ph.date}`, xImg, y + imgH + 3.5);
+          } catch (errImg) {}
+
+          xImg += imgW + 4;
+          if ((pIdx + 1) % 3 === 0 || pIdx === allPhotos.length - 1) {
+            y += imgH + 8;
+            xImg = margin;
+          }
+        });
+      }
+
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setFontSize(7.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`SGMC Mantenimiento · Planta Beneficio Nueva · Página ${p} de ${totalPages}`, pageW / 2, pageH - 7, { align: 'center' });
+      }
+
+      doc.save(`Reporte_OT_${act.ot || 'PEND'}_${week.weekCode}.pdf`);
+      showToast(`PDF Técnico de OT ${act.ot || 'PENDIENTE'} descargado.`, 'success');
     }
 
     // ---------------- RENDER PRINCIPAL, KPIs Y CURVA S ----------------
@@ -1584,92 +1954,6 @@
       showToast('Actividad No Programada agregada.', 'success');
     });
 
-    // ---------------- IMPORTAR EXCEL SEMANAL ----------------
-    function parseCleanHours(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      if (typeof val === 'number') {
-        // Ignorar números de serie de fecha de Excel (> 10000) o valores inválidos
-        return (val > 0 && val < 5000) ? Math.round(val * 100) / 100 : 0;
-      }
-      const cleaned = String(val).replace(',', '.').replace(/[^\d.-]/g, '');
-      const num = parseFloat(cleaned);
-      return (!isNaN(num) && num > 0 && num < 5000) ? Math.round(num * 100) / 100 : 0;
-    }
-
-    function handleExcelUpload(event) {
-      const file = event.target.files[0];
-      if (!file || !window.XLSX) return;
-      const reader = new FileReader();
-      reader.onload = async e => {
-        const arr = new Uint8Array(e.target.result);
-        const wb = XLSX.read(arr, { type: 'array' });
-        let binary = '';
-        for (let i = 0; i < arr.byteLength; i++) binary += String.fromCharCode(arr[i]);
-        const b64 = btoa(binary);
-
-        const matchWeek = file.name.match(/S(\d{1,2})/i);
-        const weekCode = matchWeek ? `S${matchWeek[1].padStart(2, '0')}` : `S${new Date().getDate()}`;
-        const targetSheets = ['ELEC', 'INST', 'AAC', 'PG'];
-        const parsedActs = [];
-
-        targetSheets.forEach(shName => {
-          const ws = wb.Sheets[shName];
-          if (!ws) return;
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-          for (let r = 5; r < rows.length; r++) {
-            const row = rows[r];
-            const ot = String(row[1] || row[2] || '').trim();
-            const desc = String(row[5] || row[6] || row[4] || '').trim();
-            if (!desc || desc.toLowerCase().includes('descripci') || desc.toLowerCase().includes('total')) continue;
-            const tag = String(row[3] || row[4] || '').trim();
-            // Columna X = índice 23 (0-based: A=0 ... X=23)
-            const hhP = parseCleanHours(row[23]);
-            parsedActs.push({
-              id: `act-${weekCode}-${shName}-${r}`,
-              sheet: shName,
-              rowIndex: r + 1,
-              ot,
-              tag,
-              description: desc,
-              hhP,
-              hh: 0,
-              qTec: 0,
-              progress: 0,
-              status: 'PENDIENTE',
-              responsible: '',
-              startDate: '',
-              endDate: '',
-              observations: '',
-              unplanned: false,
-              logs: []
-            });
-          }
-        });
-
-        if (parsedActs.length === 0) {
-          showToast('No se encontraron actividades en hojas ELEC, INST, AAC o PG.', 'error');
-          return;
-        }
-
-        weeksStore[weekCode] = {
-          weekId: weekCode,
-          weekCode,
-          weekLabel: `Semana ${weekCode.replace('S', '')}`,
-          programName: file.name,
-          uploadedAt: new Date().toLocaleDateString('es-PE'),
-          rawWorkbookBase64: b64,
-          activities: parsedActs
-        };
-        activeWeekId = weekCode;
-        await saveWeekLocal(weeksStore[weekCode]);
-        await pushWeekToCloud(weeksStore[weekCode]);
-        renderAll();
-        showToast(`Programa ${weekCode} cargado (${parsedActs.length} OTs).`, 'success');
-      };
-      reader.readAsArrayBuffer(file);
-      event.target.value = '';
-    }
-
     // ---------------- EXPORTAR EXCEL + FOTOS ZIP ----------------
     async function exportUpdatedExcelForWeek(weekId) {
       const week = weeksStore[weekId];
@@ -1736,198 +2020,6 @@
         XLSX.writeFile(wb, excelName);
         showToast(`Excel ${excelName} descargado.`, 'success');
       }
-    }
-
-    // ---------------- EXPORTAR FICHA TÉCNICA PDF COMPLETA ----------------
-    function exportSingleOtPdf(activityIdParam) {
-      const week = getActiveWeek();
-      const actId = activityIdParam || document.getElementById('report-activity-id').value;
-      const act = (week.activities || []).find(a => a.id === actId);
-      if (!act || !window.jspdf) return;
-
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF('p', 'mm', 'a4');
-      const pageW = doc.internal.pageSize.getWidth();
-      const pageH = doc.internal.pageSize.getHeight();
-      const margin = 14;
-      const contentW = pageW - margin * 2;
-
-      // Encabezado Institucional SGMC
-      doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, pageW, 28, 'F');
-      doc.setFillColor(245, 158, 11);
-      doc.rect(0, 28, pageW, 1.8, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text('SGMC · CONTROL DE MANTENIMIENTO SEMANAL', margin, 11);
-
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(203, 213, 225);
-      doc.text(`Planta Beneficio Nueva · Ficha Técnica de Ejecución · ${week.weekLabel} (${week.weekCode})`, margin, 17.5);
-      doc.text(`Generado: ${new Date().toLocaleString('es-PE')}`, margin, 23);
-
-      doc.setFillColor(245, 158, 11);
-      doc.roundedRect(pageW - margin - 42, 7, 42, 14, 2, 2, 'F');
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.text(`OT ${act.ot || 'PENDIENTE'}`, pageW - margin - 21, 15.5, { align: 'center' });
-
-      let y = 36;
-
-      // Cuadro Datos Generales
-      doc.setFillColor(248, 250, 252);
-      doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(margin, y, contentW, 28, 2, 2, 'FD');
-
-      doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.setFont('helvetica', 'bold');
-      doc.text('ESPECIALIDAD', margin + 4, y + 6);
-      doc.text('TAG / EQUIPO', margin + 42, y + 6);
-      doc.text('ESTADO', margin + 92, y + 6);
-      doc.text('AVANCE TOTAL', margin + 132, y + 6);
-      doc.text('HH PROG / REAL', margin + 162, y + 6);
-
-      doc.setFontSize(9.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(String(act.sheet || '-'), margin + 4, y + 12);
-      doc.text(String(act.tag || 'SIN TAG'), margin + 42, y + 12);
-      doc.text(String(act.status || 'PENDIENTE'), margin + 92, y + 12);
-      doc.setTextColor(5, 150, 105);
-      doc.text(`${Number(act.progress || 0)}%`, margin + 132, y + 12);
-      doc.setTextColor(37, 99, 235);
-      doc.text(`${Number(act.hhP || 0).toFixed(1)} / ${Number(act.hh || 0).toFixed(1)}`, margin + 162, y + 12);
-
-      doc.setDrawColor(226, 232, 240);
-      doc.line(margin + 4, y + 15.5, pageW - margin - 4, y + 15.5);
-
-      doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text('SUPERVISOR RESPONSABLE:', margin + 4, y + 21.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(String(act.responsible || 'Sin asignar'), margin + 46, y + 21.5);
-
-      doc.setTextColor(100, 116, 139);
-      doc.text('FECHAS EJEC.:', margin + 115, y + 21.5);
-      doc.setTextColor(15, 23, 42);
-      const dateSpan = act.startDate ? `${act.startDate} al ${act.endDate || act.startDate}` : 'Pendiente';
-      doc.text(dateSpan, margin + 138, y + 21.5);
-
-      y += 33;
-
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(15, 23, 42);
-      doc.text('DESCRIPCIÓN DE LA ACTIVIDAD:', margin, y);
-      y += 4.5;
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(51, 65, 85);
-      const descLines = doc.splitTextToSize(String(act.description || ''), contentW);
-      doc.text(descLines, margin, y);
-      y += descLines.length * 4.5 + 4;
-
-      if (act.observations) {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(180, 83, 9);
-        const obsLines = doc.splitTextToSize(`Observaciones: ${act.observations}`, contentW);
-        doc.text(obsLines, margin, y);
-        y += obsLines.length * 4.5 + 4;
-      }
-
-      doc.setFillColor(241, 245, 249);
-      doc.rect(margin, y, contentW, 7, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
-      doc.text(`BITÁCORA DE REPORTES DIARIOS (${(act.logs || []).length} REGISTROS)`, margin + 3, y + 4.8);
-      y += 11;
-
-      const logs = act.logs || [];
-      if (logs.length === 0) {
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(9);
-        doc.setTextColor(100, 116, 139);
-        doc.text('Aún no se han registrado avances diarios para esta Orden de Trabajo.', margin, y);
-      } else {
-        logs.forEach((l, idx) => {
-          if (y > pageH - 45) {
-            doc.addPage();
-            y = 18;
-          }
-          doc.setFillColor(248, 250, 252);
-          doc.setDrawColor(203, 213, 225);
-          doc.roundedRect(margin, y, contentW, 7.5, 1.5, 1.5, 'FD');
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
-          doc.setTextColor(15, 23, 42);
-          doc.text(`#${idx + 1} · Fecha: ${l.date} (${l.startTime} - ${l.endTime})`, margin + 3, y + 5);
-          doc.setTextColor(5, 150, 105);
-          doc.text(`Avance: ${l.progressAfter}% · ${l.qTec} Téc · ${l.hh} HH`, pageW - margin - 3, y + 5, { align: 'right' });
-          y += 11;
-
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
-          doc.setTextColor(71, 85, 105);
-          doc.text(`Supervisor: ${l.supervisor}`, margin + 2, y);
-          y += 4;
-
-          if (l.technicians && l.technicians.length > 0) {
-            doc.setFont('helvetica', 'normal');
-            const techText = doc.splitTextToSize(`Técnicos: ${l.technicians.join(', ')}`, contentW - 4);
-            doc.text(techText, margin + 2, y);
-            y += techText.length * 4;
-          }
-
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
-          doc.setTextColor(15, 23, 42);
-          const workLines = doc.splitTextToSize(`Trabajos realizados: ${l.workDesc}`, contentW - 4);
-          doc.text(workLines, margin + 2, y);
-          y += workLines.length * 4.2 + 2;
-
-          if (l.photos && l.photos.length > 0) {
-            const imgW = 54;
-            const imgH = 40;
-            let xImg = margin + 2;
-            l.photos.forEach((ph, pIdx) => {
-              if (y + imgH > pageH - 16) {
-                doc.addPage();
-                y = 18;
-                xImg = margin + 2;
-              }
-              try {
-                doc.addImage(ph.dataUrl, 'JPEG', xImg, y, imgW, imgH);
-                doc.setDrawColor(203, 213, 225);
-                doc.rect(xImg, y, imgW, imgH);
-              } catch (errImg) {}
-              xImg += imgW + 5;
-              if ((pIdx + 1) % 3 === 0 || pIdx === l.photos.length - 1) {
-                y += imgH + 4;
-                xImg = margin + 2;
-              }
-            });
-          }
-          y += 3;
-        });
-      }
-
-      const totalPages = doc.internal.getNumberOfPages();
-      for (let p = 1; p <= totalPages; p++) {
-        doc.setPage(p);
-        doc.setFontSize(7.5);
-        doc.setTextColor(148, 163, 184);
-        doc.text(`SGMC Mantenimiento · Planta Beneficio Nueva · Página ${p} de ${totalPages}`, pageW / 2, pageH - 8, { align: 'center' });
-      }
-
-      doc.save(`Ficha_OT_${act.ot || 'PEND'}_${week.weekCode}.pdf`);
-      showToast(`Ficha PDF de OT ${act.ot || 'PENDIENTE'} descargada.`, 'success');
     }
 
     // ---------------- MODALES NUBE Y CONTRASEÑAS ----------------
