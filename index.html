@@ -91,14 +91,14 @@
             </button>
             <div class="grid grid-cols-4 gap-1.5">
               <button type="button" onclick="selectRoleUser('supervisorelec')"
-                class="py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
-                <span class="text-[11px] font-black text-amber-900 leading-tight">ELEC</span>
-                <span class="text-[9px] font-semibold text-amber-700 leading-tight mt-0.5">Eléctrico</span>
+                class="py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                <span class="text-[11px] font-black text-emerald-900 leading-tight">ELEC</span>
+                <span class="text-[9px] font-semibold text-emerald-700 leading-tight mt-0.5">Eléctrico</span>
               </button>
               <button type="button" onclick="selectRoleUser('supervisorinst')"
-                class="py-2 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
-                <span class="text-[11px] font-black text-emerald-900 leading-tight">INST</span>
-                <span class="text-[9px] font-semibold text-emerald-700 leading-tight mt-0.5">Instrum.</span>
+                class="py-2 px-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
+                <span class="text-[11px] font-black text-amber-900 leading-tight">INST</span>
+                <span class="text-[9px] font-semibold text-amber-700 leading-tight mt-0.5">Instrum.</span>
               </button>
               <button type="button" onclick="selectRoleUser('supervisoraac')"
                 class="py-2 px-1 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-center cursor-pointer transition flex flex-col items-center justify-center">
@@ -669,6 +669,27 @@
     let selectedTechNames = new Set();
     let currentPreviewPdfDoc = null;
     let currentPreviewPdfFilename = 'Reporte_OT.pdf';
+    let cachedLogoDataUrl = null;
+
+    function preloadLogoForPdf() {
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || 240;
+            canvas.height = img.naturalHeight || 240;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            cachedLogoDataUrl = canvas.toDataURL('image/png');
+          } catch (e) {}
+        };
+        img.src = 'logo.png';
+      } catch (e) {}
+    }
 
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -1267,14 +1288,14 @@
                 else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
                 else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
                 else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 15) colRealEnd = cIdx;
-                else if (h.includes('AVANCE') || h === '%') colProgress = cIdx;
-                else if (h.includes('ESTADO') && cIdx < 20) colStatus = cIdx;
-                else if (h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) colResp = cIdx;
+                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 12 && cIdx <= 18) colProgress = cIdx;
+                else if (h.includes('ESTADO') && cIdx >= 14 && cIdx <= 18) colStatus = cIdx;
+                else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 15 && cIdx <= 22) colResp = cIdx;
                 else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
                 else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
                 else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
-                else if (h.includes('ESTADO') && cIdx >= 30) colStatusAK = cIdx;
-                else if (h.includes('OBSERVA') || h.includes('COMENTARIO')) colObs = cIdx;
+                else if (h.includes('ESTADO') && cIdx >= 34) colStatusAK = cIdx;
+                else if ((h.includes('OBSERVA') || h.includes('COMENTARIO')) && cIdx >= 35) colObs = cIdx;
               });
               break;
             }
@@ -1319,8 +1340,20 @@
             if (!hasValidOt && !hasValidTag && hhP === 0 && !pStart && !rawRealStart) continue;
 
             // Lectura de avance y ejecución real ya cargados en el Excel (Cols M, N, O, P, R, Y, Z, AA, AK, AO)
-            const statusCell = String(row[colStatusAK] || row[colStatus] || '').trim().toUpperCase();
-            const progress = parseProgressCell(row[colProgress], statusCell);
+            const rawProgCell = row[colProgress] !== '' && row[colProgress] !== undefined ? row[colProgress] : row[14];
+            const statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : (row[36] || '')).trim().toUpperCase();
+            const statusCellP = String(row[colStatus] !== undefined ? row[colStatus] : (row[15] || '')).trim().toUpperCase();
+            const statusCell = statusCellAK || statusCellP;
+
+            // Si la celda % Avance (Col O) tiene un número explícito (incluyendo 0), respetarlo estrictamente
+            let progress = 0;
+            const hasExplicitNumericProgress = rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '' && !isNaN(parseFloat(String(rawProgCell).replace('%', '').replace(',', '.').trim()));
+            if (hasExplicitNumericProgress) {
+              progress = parseProgressCell(rawProgCell, '');
+            } else {
+              progress = parseProgressCell('', statusCell);
+            }
+
             const responsible = String(row[colResp] || '').trim();
             const obsText = String(row[colObs] || '').trim();
 
@@ -1340,18 +1373,23 @@
             const startParsed = extractDateAndTime(rawRealStart, '07:00');
             const endParsed = extractDateAndTime(rawRealEnd, '19:00');
 
-            // Si la OT ya viene reportada desde el Excel, reconstruir su jornada consolidada inicial
+            // Solo reconstruir jornada inicial si realmente tiene avance > 0 o HH reales > 0
             const initialLogs = [];
-            if (progress > 0 || hhRealExcel > 0 || rawRealStart || rawRealEnd || finalStatus === 'EJECUTADO') {
+            if (progress > 0 || hhRealExcel > 0) {
               const execNames = responsible
                 ? responsible.split(/[,;/]+/).map(s => s.trim()).filter(Boolean)
                 : ['Personal registrado en Excel'];
               const effQTec = qTecExcel > 0 ? qTecExcel : Math.max(1, execNames.length);
               const effHH = hhRealExcel > 0 ? hhRealExcel : (progress >= 100 ? hhP : 0);
+              const progStartParsed = extractDateAndTime(pStart, '07:00');
+              const progEndParsed = extractDateAndTime(pEnd, '19:00');
+              const effStartDate = startParsed.date || progStartParsed.date || endParsed.date || progEndParsed.date || '';
+              const effEndDate = endParsed.date || progEndParsed.date || effStartDate;
 
               initialLogs.push({
                 id: `log-xls-${weekCode}-${shName}-${r}`,
-                date: startParsed.date || endParsed.date || new Date().toISOString().slice(0, 10),
+                date: effStartDate,
+                endDate: effEndDate,
                 startTime: startParsed.time || '07:00',
                 endTime: endParsed.time || '19:00',
                 supervisor: responsible || 'Cargado desde Excel',
@@ -1383,8 +1421,8 @@
               progress,
               status: finalStatus,
               responsible,
-              startDate: startParsed.date || '',
-              endDate: endParsed.date || '',
+              startDate: startParsed.date || extractDateAndTime(pStart, '07:00').date || '',
+              endDate: endParsed.date || extractDateAndTime(pEnd, '19:00').date || '',
               observations: obsText,
               unplanned: !hasValidOt,
               logs: initialLogs
@@ -1456,31 +1494,50 @@
       lucide.createIcons();
     }
 
-    // ---------------- EXPORTAR FICHA TÉCNICA PDF (CON VISTA PREVIA PREVIA A DESCARGA) ----------------
-    function exportSingleOtPdf(activityIdParam) {
+    // ---------------- EXPORTAR PDF INDIVIDUAL CON VISTA PREVIA ----------------
+    function exportSingleOtPdf(actId) {
+      if (!window.jspdf) {
+        showToast('Librería PDF cargando, intenta en un segundo.', 'info');
+        return;
+      }
       const week = getActiveWeek();
-      const actId = activityIdParam || document.getElementById('report-activity-id').value;
-      const act = (week.activities || []).find(a => a.id === actId);
-      if (!act || !window.jspdf) return;
+      const targetId = actId || document.getElementById('report-activity-id').value;
+      const act = (week?.activities || []).find(a => a.id === targetId);
+      if (!act) return;
 
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF('p', 'mm', 'a4');
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
       const margin = 12;
       const contentW = pageW - margin * 2;
 
-      // 1. ENCABEZADO OSCURO REDONDEADO CON INSIGNIA SGMC
+      // 1. ENCABEZADO OSCURO REDONDEADO CON LOGO OFICIAL SGMC
       doc.setFillColor(15, 23, 42);
       doc.roundedRect(margin, 10, contentW, 24, 3, 3, 'F');
 
-      // Insignia amarilla SGMC a la izquierda
-      doc.setFillColor(245, 158, 11);
-      doc.roundedRect(margin + 4, 13.5, 17, 17, 2.5, 2.5, 'F');
-      doc.setTextColor(15, 23, 42);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.text('SGMC', margin + 12.5, 23.2, { align: 'center' });
+      // Logo oficial SGMC sobre recuadro blanco redondeado (con respaldo si no carga)
+      if (cachedLogoDataUrl) {
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(margin + 4, 13.5, 17, 17, 2.5, 2.5, 'F');
+        try {
+          doc.addImage(cachedLogoDataUrl, 'PNG', margin + 4.8, 14.3, 15.4, 15.4);
+        } catch (errLogo) {
+          doc.setFillColor(245, 158, 11);
+          doc.roundedRect(margin + 4, 13.5, 17, 17, 2.5, 2.5, 'F');
+          doc.setTextColor(15, 23, 42);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.text('SGMC', margin + 12.5, 23.2, { align: 'center' });
+        }
+      } else {
+        doc.setFillColor(245, 158, 11);
+        doc.roundedRect(margin + 4, 13.5, 17, 17, 2.5, 2.5, 'F');
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.text('SGMC', margin + 12.5, 23.2, { align: 'center' });
+      }
 
       // Título principal y subtítulo
       doc.setTextColor(255, 255, 255);
@@ -1836,11 +1893,62 @@
       const totalProg = acts.reduce((s, a) => s + Number(a.hhP || 0), 0);
       const totalReal = acts.reduce((s, a) => s + Number(a.hh || 0), 0);
       const days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-      const progCurve = days.map((_, i) => Math.round(((totalProg * (i + 1)) / 7) * 10) / 10);
 
-      // Mapear las HH reales al día de la semana correspondiente (Lun=0 ... Dom=6)
-      const dayBuckets = [0, 0, 0, 0, 0, 0, 0];
-      let hasDatedLogs = false;
+      const toMondayIdx = dateStr => {
+        if (!dateStr) return null;
+        const clean = String(dateStr).trim().slice(0, 10);
+        let dObj = null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+          dObj = new Date(`${clean}T12:00:00`);
+        } else {
+          const m = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+          if (m) {
+            const yr = m[3].length === 2 ? `20${m[3]}` : m[3];
+            dObj = new Date(`${yr}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T12:00:00`);
+          }
+        }
+        if (!dObj || isNaN(dObj.getTime())) return null;
+        const jsDay = dObj.getDay(); // 0=Dom, 1=Lun ... 6=Sab
+        return jsDay === 0 ? 6 : jsDay - 1;
+      };
+
+      const distributeAcrossDays = (buckets, startStr, endStr, hhAmount) => {
+        if (hhAmount <= 0) return false;
+        const sIdx = toMondayIdx(startStr);
+        const eIdx = toMondayIdx(endStr);
+        if (sIdx === null && eIdx === null) return false;
+        const from = sIdx !== null ? sIdx : eIdx;
+        const to = eIdx !== null ? Math.max(from, eIdx) : from;
+        const span = to - from + 1;
+        const perDay = hhAmount / span;
+        for (let d = from; d <= to; d++) buckets[d] += perDay;
+        return true;
+      };
+
+      // 1. Distribuir HH Programadas por día real de programación (o uniforme si no tienen fecha)
+      const progDaily = [0, 0, 0, 0, 0, 0, 0];
+      let unscheduledProgHH = 0;
+      acts.forEach(a => {
+        const hhP = Number(a.hhP || 0);
+        if (hhP <= 0) return;
+        if (!distributeAcrossDays(progDaily, a.progStart, a.progEnd, hhP)) {
+          unscheduledProgHH += hhP;
+        }
+      });
+      if (unscheduledProgHH > 0) {
+        const perDay = unscheduledProgHH / 7;
+        for (let i = 0; i < 7; i++) progDaily[i] += perDay;
+      }
+
+      let accProg = 0;
+      const progCurve = progDaily.map(v => {
+        accProg += v;
+        return Math.round(accProg * 10) / 10;
+      });
+
+      // 2. Distribuir HH Reales ejecutadas por fecha real de jornada (o fecha programada de la OT si el Excel no trajo fecha real)
+      const realDaily = [0, 0, 0, 0, 0, 0, 0];
+      let undatedRealHH = 0;
 
       acts.forEach(a => {
         const logs = a.logs || [];
@@ -1848,45 +1956,36 @@
           logs.forEach(l => {
             const hhVal = Number(l.hh || 0);
             if (hhVal <= 0) return;
-            const dObj = l.date ? new Date(`${l.date}T12:00:00`) : null;
-            if (dObj && !isNaN(dObj.getTime())) {
-              const jsDay = dObj.getDay(); // 0=Dom, 1=Lun ... 6=Sab
-              const idx = jsDay === 0 ? 6 : jsDay - 1;
-              dayBuckets[idx] += hhVal;
-              hasDatedLogs = true;
-            } else {
-              dayBuckets[0] += hhVal;
-              hasDatedLogs = true;
+            const sDate = l.date || a.startDate || a.progStart;
+            const eDate = l.endDate || l.date || a.endDate || a.progEnd || sDate;
+            if (!distributeAcrossDays(realDaily, sDate, eDate, hhVal)) {
+              undatedRealHH += hhVal;
             }
           });
         } else if (Number(a.hh || 0) > 0) {
-          const fallbackDate = a.endDate || a.startDate || '';
-          const dObj = fallbackDate ? new Date(`${fallbackDate}T12:00:00`) : null;
-          if (dObj && !isNaN(dObj.getTime())) {
-            const jsDay = dObj.getDay();
-            const idx = jsDay === 0 ? 6 : jsDay - 1;
-            dayBuckets[idx] += Number(a.hh || 0);
-          } else {
-            dayBuckets[0] += Number(a.hh || 0);
+          const hhVal = Number(a.hh || 0);
+          const sDate = a.startDate || a.progStart;
+          const eDate = a.endDate || a.progEnd || sDate;
+          if (!distributeAcrossDays(realDaily, sDate, eDate, hhVal)) {
+            undatedRealHH += hhVal;
           }
-          hasDatedLogs = true;
         }
       });
 
-      // Calcular acumulado diario hasta el último día con registros (o hasta hoy si hay avance)
-      let lastActiveDayIdx = -1;
-      for (let i = 6; i >= 0; i--) {
-        if (dayBuckets[i] > 0) { lastActiveDayIdx = i; break; }
-      }
-      if (lastActiveDayIdx === -1 && totalReal > 0) {
-        dayBuckets[0] = totalReal;
-        lastActiveDayIdx = 0;
+      if (undatedRealHH > 0) {
+        const perDay = undatedRealHH / 7;
+        for (let i = 0; i < 7; i++) realDaily[i] += perDay;
       }
 
-      let acc = 0;
-      const realPoints = days.map((_, i) => {
-        acc += dayBuckets[i];
-        return Math.round(acc * 10) / 10;
+      let lastActiveDayIdx = -1;
+      for (let i = 6; i >= 0; i--) {
+        if (realDaily[i] > 0.01) { lastActiveDayIdx = i; break; }
+      }
+
+      let accReal = 0;
+      const realPoints = realDaily.map(v => {
+        accReal += v;
+        return Math.round(accReal * 10) / 10;
       });
 
       const pctExec = totalProg > 0 ? Math.round((totalReal / totalProg) * 100) : 0;
@@ -1895,7 +1994,7 @@
       }
 
       const maxVal = Math.max(totalProg, totalReal, 10);
-      const w = 460, h = 195, padX = 42, padY = 24;
+      const w = 480, h = 215, padX = 44, padY = 26;
       const plotW = w - padX * 2, plotH = h - padY * 2;
 
       const toCoord = (idx, val) => {
@@ -1908,7 +2007,11 @@
       const progPtsStr = progCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
       const activeRealCoords = lastActiveDayIdx >= 0
-        ? realPoints.slice(0, lastActiveDayIdx + 1).map((v, i) => ({ ...toCoord(i, v), val: v }))
+        ? realPoints.slice(0, lastActiveDayIdx + 1).map((v, i) => ({
+            ...toCoord(i, v),
+            val: v,
+            daily: Math.round(realDaily[i] * 10) / 10
+          }))
         : [];
       const realPtsStr = activeRealCoords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 
@@ -1918,6 +2021,20 @@
         return `
           <line x1="${padX}" y1="${yVal.toFixed(1)}" x2="${w - padX}" y2="${yVal.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />
           <text x="${padX - 6}" y="${(yVal + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#64748b" font-family="monospace">${lblVal}</text>
+        `;
+      }).join('');
+
+      const dailySummaryHtml = days.map((d, i) => {
+        const dReal = Math.round(realDaily[i] * 10) / 10;
+        const dProg = Math.round(progDaily[i] * 10) / 10;
+        const dAccPct = totalProg > 0 && i <= lastActiveDayIdx ? Math.round((realPoints[i] / totalProg) * 100) : null;
+        return `
+          <div class="text-center px-1 py-1.5 rounded-lg ${dReal > 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-white border border-slate-200'}">
+            <p class="text-[10px] font-black text-slate-700">${d}</p>
+            <p class="text-[10px] font-mono font-extrabold ${dReal > 0 ? 'text-emerald-700' : 'text-slate-400'}">+${dReal.toFixed(0)}h</p>
+            <p class="text-[9px] font-mono text-slate-400">P:${dProg.toFixed(0)}h</p>
+            <p class="text-[9px] font-mono font-bold ${dAccPct !== null ? 'text-blue-700' : 'text-slate-300'}">${dAccPct !== null ? dAccPct + '%' : '-'}</p>
+          </div>
         `;
       }).join('');
 
@@ -1935,7 +2052,7 @@
             <polyline fill="none" stroke="#059669" stroke-width="3.2" points="${realPtsStr}"/>
             ${activeRealCoords.map((c, i) => `
               <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#059669" stroke="#ffffff" stroke-width="1.5" />
-              ${(i === activeRealCoords.length - 1 || i === 0) ? `<text x="${c.x.toFixed(1)}" y="${(c.y + 13).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="bold" fill="#047857">${c.val.toFixed(1)}</text>` : ''}
+              <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#047857">${c.val.toFixed(0)}</text>
             `).join('')}
           ` : ''}
 
@@ -1944,6 +2061,9 @@
             return `<text x="${x.toFixed(1)}" y="${h - 5}" text-anchor="middle" font-size="9.5" fill="#475569" font-weight="bold">${d}</text>`;
           }).join('')}
         </svg>
+        <div class="grid grid-cols-7 gap-1 mt-2 pt-2 border-t border-slate-200">
+          ${dailySummaryHtml}
+        </div>
       `;
     }
 
@@ -1993,8 +2113,8 @@
         const isNoProg = Boolean(a.unplanned) || !a.ot || ['PENDIENTE', 'SIN OT', 'S/OT'].includes(String(a.ot).trim().toUpperCase());
         const barColor = isDone ? 'bg-emerald-600' : prog > 0 ? 'bg-amber-500' : 'bg-slate-300';
         const areaColors = {
-          ELEC: 'bg-amber-100 text-amber-900',
-          INST: 'bg-emerald-100 text-emerald-900',
+          ELEC: 'bg-emerald-100 text-emerald-900',
+          INST: 'bg-amber-100 text-amber-900',
           AAC: 'bg-sky-100 text-sky-900',
           PG: 'bg-orange-100 text-orange-900'
         };
@@ -2407,6 +2527,7 @@
 
     // ---------------- INICIALIZACIÓN ----------------
     window.addEventListener('DOMContentLoaded', async () => {
+      preloadLogoForPdf();
       initSupabase();
       const localWeeks = await loadWeeksLocal();
       if (localWeeks.length > 0) {
