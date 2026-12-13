@@ -1557,7 +1557,8 @@
           const responsible = String(row[colResp] || '').trim();
           const obsAN = String(row[39] || '').trim();
           const obsAO = String(row[40] || '').trim();
-          const obsText = obsAN || obsAO || String(row[colObs] || '').trim();
+          const obsText = obsAN || obsAO || '';
+          const qTecExcel = parseCleanHours(row[colQTec]);
           const durZExcel = parseCleanHours(row[colDurZ]);
           let hhRealExcel = parseCleanHours(row[colHHReal]);
           if (hhRealExcel === 0 && qTecExcel > 0 && durZExcel > 0) {
