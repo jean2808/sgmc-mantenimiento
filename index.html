@@ -750,6 +750,7 @@
         passInp.value = '';
         passInp.focus();
       }
+      showToast(`Usuario seleccionado: ${uname}. Ingresa tu contraseña.`, 'info');
     }
 
     function togglePasswordVisibility() {
@@ -1287,6 +1288,62 @@
           const role = roleRaw.includes('SUP') ? 'SUPERVISOR' : 'TECNICO';
           imported.push({ id: `p-${Date.now()}-${r}`, dni, name, position: pos, area, role });
         }
+        if (imported.length > 0) {
+          personnelRoster = imported;
+          renderPersonnelTable();
+          await syncPersonnelAcrossAllWeeks();
+          showToast(`Padrón actualizado con ${imported.length} trabajadores y guardado en la nube.`, 'success');
+        } else {
+          showToast('No se encontraron registros válidos en el Excel de personal.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    function formatExcelDateCell(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 25000 && val < 70000) {
+        const utcDays = Math.floor(val - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        const yyyy = dateObj.getUTCFullYear();
+        const mm = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(dateObj.getUTCDate()).padStart(2, '0');
+        const frac = val - Math.floor(val);
+        if (frac > 0.0001) {
+          const totalMins = Math.round(frac * 24 * 60);
+          const hh = String(Math.floor(totalMins / 60) % 24).padStart(2, '0');
+          const min = String(totalMins % 60).padStart(2, '0');
+          return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+        }
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return String(val).trim();
+    }
+
+    function extractDateAndTime(rawStr, defaultTime = '07:00') {
+      if (!rawStr) return { date: '', time: defaultTime };
+      const s = String(rawStr).trim();
+      const timeMatch = s.match(/(\d{1,2}:\d{2})/);
+      const timePart = timeMatch ? timeMatch[1].padStart(5, '0') : defaultTime;
+      const isoMatch = s.match(/(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return { date: isoMatch[1], time: timePart };
+      const dmyMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (dmyMatch) {
+        const yr = dmyMatch[3].length === 2 ? `20${dmyMatch[3]}` : dmyMatch[3];
+        return { date: `${yr}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`, time: timePart };
+      }
+      return { date: '', time: timePart };
+    }
+
+    function parseCleanHours(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return isNaN(val) ? 0 : Math.round(val * 100) / 100;
+      const cleaned = String(val).replace(',', '.').replace(/[^\d.-]/g, '');
+      const n = parseFloat(cleaned);
+      return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+    }
+
     function detectWeekNumberFromWorkbook(fileName, wb) {
       // 1. Buscar en el nombre del archivo (S51, SEM51, SEMANA 51, SEM_51, etc.)
       const fnClean = String(fileName || '').replace(/\.[^/.]+$/, '');
