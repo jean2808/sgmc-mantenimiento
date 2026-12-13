@@ -1440,9 +1440,9 @@
 
         // Detectar dinámicamente la fila de encabezados y las columnas reales
         let headerRowIdx = -1;
-        let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
+        let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colDesc = 4, colTipo = 5, colProgStart = 8, colProgEnd = 9;
         let colRealStart = 12, colRealEnd = 13, colProgress = -1, colStatus = -1, colResp = 17;
-        let colHHP = 23, colQTec = 24, colDurZ = 25, colHHReal = 26, colStatusAK = 36, colObs = 40;
+        let colHHP = 23, colQTec = 24, colDurZ = 25, colHHReal = 26, colStatusAK = 36, colObs = 39;
 
         for (let r = 0; r < Math.min(15, rows.length); r++) {
           const rowStrs = rows[r].map(c => String(c || '').trim().toUpperCase());
@@ -1454,8 +1454,8 @@
               else if (h.includes('OT') && !h.includes('TOTAL')) colOt = cIdx;
               else if (h.includes('TAG') || h.includes('06 DÍGITOS') || h.includes('06 DIGITOS')) colTag = cIdx;
               else if (h.includes('REFERENCIA') || h.includes('EQUIPO')) colRef = cIdx;
-              else if (h.includes('TIPO')) colTipo = cIdx;
-              else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
+              else if (h.includes('TIPO') && cIdx < 12) colTipo = cIdx;
+              else if ((h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) && cIdx >= 3 && cIdx <= 7) colDesc = cIdx;
               else if (h.includes('INICIO') && cIdx < 12) colProgStart = cIdx;
               else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
               else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
@@ -1466,7 +1466,7 @@
               else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
               else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
               else if (h.includes('ESTADO') && cIdx >= 15) colStatusAK = cIdx;
-              else if ((h.includes('OBSERVA') || h.includes('COMENTARIO')) && cIdx >= 35) colObs = cIdx;
+              else if ((h.includes('OBSERVA') || h.includes('COMENTARIO') || h.includes('DESCRIPCI')) && cIdx >= 35) colObs = cIdx;
             });
             break;
           }
@@ -1481,10 +1481,11 @@
           const tagRaw = String(row[colTag] || '').trim();
           const refRaw = String(row[colRef] || '').trim();
           const tipoRaw = String(row[colTipo] || '').trim();
-          let desc = String(row[colDesc] || '').trim();
+          // Tomar el nombre de la actividad exclusivamente de Columna E (índice 4) o la columna detectada entre D y G
+          let desc = String(row[4] || row[colDesc] || '').trim();
 
-          if (!desc || desc.length < 4) {
-            for (let c = 3; c <= 10; c++) {
+          if (!desc || desc.length < 3) {
+            for (let c = 3; c <= 7; c++) {
               const cand = String(row[c] || '').trim();
               if (cand.length > desc.length && !/^\d+(\.\d+)?$/.test(cand)) desc = cand;
             }
@@ -1554,9 +1555,9 @@
           }
 
           const responsible = String(row[colResp] || '').trim();
-          const obsText = String(row[colObs] || '').trim();
-
-          const qTecExcel = Math.round(parseCleanHours(row[colQTec]));
+          const obsAN = String(row[39] || '').trim();
+          const obsAO = String(row[40] || '').trim();
+          const obsText = obsAN || obsAO || String(row[colObs] || '').trim();
           const durZExcel = parseCleanHours(row[colDurZ]);
           let hhRealExcel = parseCleanHours(row[colHHReal]);
           if (hhRealExcel === 0 && qTecExcel > 0 && durZExcel > 0) {
@@ -1820,13 +1821,13 @@
 
       doc.setFont('helvetica', 'normal');
       doc.text(execLines, margin + 4, y + 18.5);
+      if (act.observations) {
+        const obsPdfLines = doc.splitTextToSize(`Justificación / Obs. (Col AN): ${act.observations}`, contentW - 8);
+        doc.setTextColor(180, 83, 9);
+        doc.text(obsPdfLines, margin + 4, y + 18.5 + execLines.length * 4);
+      }
 
-      y += sec2Height + 6;
-
-      // 4. SECCIÓN 3: BITÁCORA DE JORNADAS DIARIAS REPORTADAS EN CAMPO
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.setTextColor(15, 23, 42);
+      y += sec2Height + (act.observations ? 10 : 6);
       doc.text('3. BITÁCORA DE JORNADAS DIARIAS REPORTADAS EN CAMPO', margin, y);
       y += 4;
 
@@ -2328,6 +2329,12 @@
                   ${isNoProg ? '<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black tracking-wide">NO PROGRAMADA</span>' : ''}
                 </div>
                 <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${a.description}</p>
+                ${a.observations ? `
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${prog === 0 ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-slate-100 border border-slate-200 text-slate-700'} text-[11px] font-semibold">
+                    <span class="font-extrabold uppercase text-[10px] ${prog === 0 ? 'text-amber-700' : 'text-slate-500'}">${prog === 0 ? 'Justificación No Ejecutado:' : 'Obs / Justificación:'}</span>
+                    <span>${a.observations}</span>
+                  </div>
+                ` : ''}
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
                   <span>HH Prog: <strong class="font-mono text-blue-700">${Number(a.hhP || 0).toFixed(1)}</strong></span>
                   <span>HH Real: <strong class="font-mono text-emerald-700">${Number(a.hh || 0).toFixed(1)}</strong></span>
@@ -2390,7 +2397,7 @@
       document.getElementById('rep-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('rep-progress').value = act.progress || 0;
       document.getElementById('rep-work-desc').value = '';
-      document.getElementById('rep-observations').value = '';
+      document.getElementById('rep-observations').value = act.observations || '';
       pendingReportPhotos = [];
       selectedTechNames.clear();
       document.getElementById('rep-photo-preview').innerHTML = '';
@@ -2517,7 +2524,7 @@
       act.qTec = Math.max(Number(act.qTec || 0), qTec);
       if (!act.startDate || dateStr < act.startDate) act.startDate = dateStr;
       if (!act.endDate || dateStr > act.endDate) act.endDate = dateStr;
-      if (obs) act.observations = act.observations ? `${act.observations} | ${obs}` : obs;
+      act.observations = obs;
 
       await saveWeekLocal(week);
       await pushWeekToCloud(week);
@@ -2653,7 +2660,7 @@
           ws[`Y${r}`] = { t: 'n', v: qTecVal };
           ws[`Z${r}`] = { t: 'n', v: durationHoursVal };
           ws[`AA${r}`] = { t: 'n', v: hhRealVal, f: `Y${r}*Z${r}` };
-          ws[`AO${r}`] = { t: 's', v: a.observations || '' };
+          ws[`AN${r}`] = { t: 's', v: a.observations || '' };
         } else {
           XLSX.utils.sheet_add_aoa(ws, [[a.ot, a.tag, a.description, a.hhP, qTecVal, durationHoursVal, hhRealVal, a.progress, a.status, a.responsible]], { origin: -1 });
         }
