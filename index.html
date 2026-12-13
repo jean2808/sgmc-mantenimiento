@@ -867,8 +867,99 @@
       if (keyInp) keyInp.value = key;
 
       if (window.supabase && url && key) {
-        supabaseClient = window.supabase.createClient(url, key);
+        supabaseClient = window.supabase.createClient(url, key, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+          }
+        });
         setCloudStatus(true, 'Conectado');
+      }
+    }
+
+    function setCloudStatus(ok, label) {
+      const dot = document.getElementById('cloud-dot');
+      const lbl = document.getElementById('cloud-status-label');
+      if (dot) dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      if (lbl) lbl.textContent = label;
+    }
+
+    async function pushWeekToCloud(weekObj) {
+      if (!supabaseClient || !weekObj) return false;
+      try {
+        setCloudStatus(true, 'Guardando...');
+        const payload = {
+          week_id: weekObj.weekId,
+          week_code: weekObj.weekCode,
+          week_label: weekObj.weekLabel,
+          program_name: weekObj.programName || '',
+          uploaded_at: weekObj.uploadedAt || '',
+          activities: weekObj.activities || [],
+          personnel: personnelRoster,
+          updated_at: new Date().toISOString()
+        };
+        const { error } = await supabaseClient.from('sgmc_weeks').upsert(payload, { onConflict: 'week_id' });
+        if (error) throw error;
+        setCloudStatus(true, 'Sincronizado');
+        return true;
+      } catch (err) {
+        console.error('Supabase push error:', err);
+        setCloudStatus(false, 'Solo Local');
+        return false;
+      }
+    }
+
+    async function syncAllFromCloud(silent = false) {
+      if (!supabaseClient) initSupabase();
+      if (!supabaseClient) return;
+      try {
+        setCloudStatus(true, 'Sincronizando...');
+        const { data, error } = await supabaseClient.from('sgmc_weeks').select('*');
+        if (error) throw error;
+        if (data && data.length > 0) {
+          data.forEach(row => {
+            const existing = weeksStore[row.week_id] || {};
+            weeksStore[row.week_id] = {
+              weekId: row.week_id,
+              weekCode: row.week_code || row.week_id,
+              weekLabel: row.week_label || row.week_id,
+              programName: row.program_name || existing.programName || '',
+              uploadedAt: row.uploaded_at || existing.uploadedAt || '',
+              rawWorkbookBase64: existing.rawWorkbookBase64 || null,
+              activities: row.activities || []
+            };
+            saveWeekLocal(weeksStore[row.week_id]);
+            if (Array.isArray(row.personnel) && row.personnel.length > 0) {
+              personnelRoster = row.personnel;
+              localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+            }
+          });
+          if (!weeksStore[activeWeekId]) activeWeekId = Object.keys(weeksStore)[0];
+          if (currentUser) {
+            if (currentUser.role === 'PLANNER') {
+              renderPersonnelTable();
+              renderWeeksHistory();
+            }
+            renderAll();
+          }
+          setCloudStatus(true, 'Sincronizado');
+          if (!silent) showToast(`Sincronizado (${data.length} semana(s) desde la nube).`, 'success');
+        } else {
+          // Si la nube aún está vacía, subir automáticamente la semana local cargada
+          const localKeys = Object.keys(weeksStore);
+          for (const k of localKeys) {
+            if ((weeksStore[k].activities || []).length > 0) {
+              await pushWeekToCloud(weeksStore[k]);
+            }
+          }
+          setCloudStatus(true, 'Sincronizado');
+          if (!silent) showToast('Conexión verificada y semana local subida a la nube.', 'success');
+        }
+      } catch (err) {
+        console.error('Supabase sync error:', err);
+        setCloudStatus(false, 'Offline');
+        if (!silent) showToast(`Error Supabase: ${err?.message || 'Revisa conexión'}`, 'error');
       }
     }
 
@@ -1269,7 +1360,7 @@
           // Detectar dinámicamente la fila de encabezados y las columnas reales
           let headerRowIdx = -1;
           let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
-          let colRealStart = 12, colRealEnd = 13, colProgress = 14, colStatus = 15, colResp = 17;
+          let colRealStart = 12, colRealEnd = 13, colProgress = -1, colStatus = -1, colResp = 17;
           let colHHP = 23, colQTec = 24, colDurZ = 25, colHHReal = 26, colStatusAK = 36, colObs = 40;
 
           for (let r = 0; r < Math.min(15, rows.length); r++) {
@@ -1286,15 +1377,14 @@
                 else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
                 else if (h.includes('INICIO') && cIdx < 12) colProgStart = cIdx;
                 else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
-                else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 13) colRealStart = cIdx;
-                else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 13) colRealEnd = cIdx;
-                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 13 && cIdx <= 17) colProgress = cIdx;
-                else if (h.includes('ESTADO') && cIdx >= 15 && cIdx <= 18) colStatus = cIdx;
-                else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 17 && cIdx <= 22) colResp = cIdx;
+                else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
+                else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 15) colRealEnd = cIdx;
+                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 14) colProgress = cIdx;
+                else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 16 && cIdx <= 22) colResp = cIdx;
                 else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
                 else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
                 else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
-                else if (h.includes('ESTADO') && cIdx >= 34) colStatusAK = cIdx;
+                else if (h.includes('ESTADO') && cIdx >= 15) colStatusAK = cIdx;
                 else if ((h.includes('OBSERVA') || h.includes('COMENTARIO')) && cIdx >= 35) colObs = cIdx;
               });
               break;
@@ -1337,14 +1427,26 @@
             // Ignorar filas que sean solo encabezados o separadores internos sin OT, TAG, HH ni fechas
             if (!hasValidOt && !tagRaw && hhP === 0 && !pStart && !rawRealStart) continue;
 
-            // Lectura exacta del % Avance inspeccionando tanto la celda nativa de SheetJS (ws[addr]) como su texto formateado (.w)
-            const progColLetter = XLSX.utils.encode_col(colProgress);
-            const nativeProgCell = ws[`${progColLetter}${r + 1}`];
-            const rawProgCell = nativeProgCell ? nativeProgCell.v : row[colProgress];
-            const formattedProgText = nativeProgCell && nativeProgCell.w ? String(nativeProgCell.w).trim() : '';
+            // Localizar exactamente la columna de % Avance (ignorando celdas de Hora como 07:00 = 0.29166!)
+            let effectiveProgCol = colProgress;
+            let statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : '').trim().toUpperCase();
 
-            const statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : (row[36] || '')).trim().toUpperCase();
-            const statusCellP = String(row[colStatus] !== undefined ? row[colStatus] : (row[15] || '')).trim().toUpperCase();
+            // Si en la fila aparece EJECUTADO o NO EJECUTADO en las columnas finales (ej. AK), el % Avance está justo a su izquierda (AJ)
+            for (let c = row.length - 1; c >= 14; c--) {
+              const cellTxt = String(row[c] || '').trim().toUpperCase();
+              if (cellTxt === 'EJECUTADO' || cellTxt === 'NO EJECUTADO' || cellTxt === 'EN PROCESO' || cellTxt === 'COMPLETADO') {
+                statusCellAK = cellTxt;
+                if (c - 1 >= 14) effectiveProgCol = c - 1;
+                break;
+              }
+            }
+            if (effectiveProgCol < 0) effectiveProgCol = 14;
+
+            const progColLetter = XLSX.utils.encode_col(effectiveProgCol);
+            const nativeProgCell = ws[`${progColLetter}${r + 1}`];
+            const rawProgCell = nativeProgCell ? nativeProgCell.v : row[effectiveProgCol];
+            const formattedProgText = nativeProgCell && nativeProgCell.w ? String(nativeProgCell.w).trim() : '';
+            const isTimeFormatted = nativeProgCell && nativeProgCell.z && (String(nativeProgCell.z).includes('h') || String(nativeProgCell.z).includes(':'));
 
             let progress = 0;
             if (formattedProgText && formattedProgText.includes('%')) {
@@ -1352,7 +1454,7 @@
               if (!isNaN(pctFromFmt) && pctFromFmt >= 0 && pctFromFmt <= 100) {
                 progress = Math.round(pctFromFmt);
               }
-            } else if (rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '') {
+            } else if (!isTimeFormatted && rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '' && !String(rawProgCell).includes(':')) {
               const strVal = String(rawProgCell).trim();
               const hasPctSign = strVal.includes('%');
               const parsedNum = typeof rawProgCell === 'number'
@@ -1363,14 +1465,15 @@
                 if (hasPctSign) {
                   progress = Math.round(parsedNum);
                 } else if (parsedNum > 0 && parsedNum <= 1) {
-                  // Formato porcentaje de Excel (ej. 0.14 = 14%, 0.5 = 50%, 1 = 100%)
                   progress = Math.round(parsedNum * 100);
                 } else {
                   progress = Math.round(parsedNum);
                 }
               }
-            } else if (statusCellAK === 'EJECUTADO' || statusCellAK === 'COMPLETADO' || statusCellP === 'EJECUTADO') {
+            } else if (statusCellAK === 'EJECUTADO' || statusCellAK === 'COMPLETADO') {
               progress = 100;
+            } else if (statusCellAK === 'NO EJECUTADO') {
+              progress = 0;
             }
 
             const responsible = String(row[colResp] || '').trim();
