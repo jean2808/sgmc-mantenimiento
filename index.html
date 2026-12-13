@@ -583,6 +583,30 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- MODAL: CONFIRMAR CÓDIGO DE SEMANA AL IMPORTAR EXCEL       -->
+  <!-- ========================================================= -->
+  <div id="import-week-modal" class="hidden fixed inset-0 z-[65] bg-slate-950/75 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-black">Identificar Semana del Programa</h3>
+        <button type="button" onclick="closeImportWeekModal()" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs">
+        <p class="text-slate-600">Archivo: <strong id="import-file-label" class="text-slate-900"></strong></p>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Número de Semana (Ej. 49, 50, 51)</label>
+          <input id="import-week-num-input" type="number" min="1" max="53" placeholder="Ej. 51"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-black focus:outline-none focus:border-slate-900" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="closeImportWeekModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 font-extrabold cursor-pointer">Cancelar</button>
+          <button type="button" onclick="confirmImportWeekCode()" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold cursor-pointer">Cargar Semana</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- MODAL: VISTA PREVIA DE FICHA TÉCNICA PDF                  -->
   <!-- ========================================================= -->
   <div id="pdf-preview-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
@@ -665,6 +689,7 @@
     let activeAreaFilter = 'ALL';
     let weekIdPendingDelete = null;
     let actIdPendingDelete = null;
+    let pendingExcelImport = null;
     let pendingReportPhotos = [];
     let selectedTechNames = new Set();
     let currentPreviewPdfDoc = null;
@@ -1038,14 +1063,22 @@
     }
 
     // ---------------- NAVEGACIÓN DE SEMANAS Y PESTAÑAS ----------------
+    function getSortedWeekKeys() {
+      return Object.keys(weeksStore).sort((a, b) => {
+        const na = parseInt(a.replace(/\D/g, ''), 10) || 0;
+        const nb = parseInt(b.replace(/\D/g, ''), 10) || 0;
+        return na - nb;
+      });
+    }
+
     function getActiveWeek() {
-      return weeksStore[activeWeekId] || Object.values(weeksStore)[0] || null;
+      return weeksStore[activeWeekId] || weeksStore[getSortedWeekKeys()[0]] || null;
     }
 
     function renderWeekSelector() {
       const sel = document.getElementById('week-selector');
       if (!sel) return;
-      const keys = Object.keys(weeksStore);
+      const keys = getSortedWeekKeys();
       sel.innerHTML = keys.map(k => `<option value="${k}" ${k === activeWeekId ? 'selected' : ''}>${weeksStore[k].weekLabel} (${weeksStore[k].weekCode})</option>`).join('');
     }
 
@@ -1254,71 +1287,51 @@
           const role = roleRaw.includes('SUP') ? 'SUPERVISOR' : 'TECNICO';
           imported.push({ id: `p-${Date.now()}-${r}`, dni, name, position: pos, area, role });
         }
-        if (imported.length > 0) {
-          personnelRoster = imported;
-          renderPersonnelTable();
-          await syncPersonnelAcrossAllWeeks();
-          showToast(`${imported.length} trabajadores cargados y guardados en la nube.`, 'success');
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      event.target.value = '';
-    }
-
-    // ---------------- IMPORTAR EXCEL SEMANAL (DETECCIÓN INTELIGENTE Y CARGA DE AVANCES PREVIOS) ----------------
-    function parseCleanHours(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      if (typeof val === 'number') {
-        return (val > 0 && val < 5000) ? Math.round(val * 100) / 100 : 0;
+    function detectWeekNumberFromWorkbook(fileName, wb) {
+      // 1. Buscar en el nombre del archivo (S51, SEM51, SEMANA 51, SEM_51, etc.)
+      const fnClean = String(fileName || '').replace(/\.[^/.]+$/, '');
+      const mFile = fnClean.match(/(?:SEMANA|SEM|S)[\s._-]*(\d{1,2})\b/i);
+      if (mFile) {
+        const n = parseInt(mFile[1], 10);
+        if (n >= 1 && n <= 53) return n;
       }
-      const cleaned = String(val).replace(',', '.').replace(/[^\d.-]/g, '');
-      const num = parseFloat(cleaned);
-      return (!isNaN(num) && num > 0 && num < 5000) ? Math.round(num * 100) / 100 : 0;
-    }
 
-    function parseProgressCell(val, statusText) {
-      const upSt = String(statusText || '').trim().toUpperCase();
-      if (val !== null && val !== undefined && val !== '') {
-        let num = typeof val === 'number' ? val : parseFloat(String(val).replace('%', '').replace(',', '.').trim());
-        if (!isNaN(num)) {
-          if (num > 0 && num <= 1) num = num * 100;
-          num = Math.min(100, Math.max(0, Math.round(num)));
-          if (num > 0) return num;
+      // 2. Buscar dentro de las primeras 6 filas de las hojas del programa (ej. "SEMANA 51" o "S51")
+      const sheets = ['ELEC', 'INST', 'AAC', 'PG', ...(wb.SheetNames || [])];
+      for (const shName of sheets) {
+        const ws = wb.Sheets[shName];
+        if (!ws) continue;
+        const topRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).slice(0, 6);
+        for (const row of topRows) {
+          for (const cell of row) {
+            const txt = String(cell || '').trim();
+            if (!txt) continue;
+            const mCell = txt.match(/\b(?:SEMANA|SEM)[\s._:-]*(\d{1,2})\b/i);
+            if (mCell) {
+              const n = parseInt(mCell[1], 10);
+              if (n >= 1 && n <= 53) return n;
+            }
+          }
         }
       }
-      if (upSt.includes('EJECUTADO') || upSt.includes('COMPLETADO') || upSt === '100%') return 100;
-      return 0;
+      return null;
     }
 
-    function formatExcelDateCell(val) {
-      if (val === null || val === undefined || val === '') return '';
-      if (typeof val === 'number' && val > 30000 && val < 60000) {
-        const totalSeconds = Math.round((val - 25569) * 86400);
-        const d = new Date(totalSeconds * 1000);
-        const datePart = d.toISOString().slice(0, 10);
-        const frac = val - Math.floor(val);
-        if (frac > 0.0001) {
-          const hh = String(d.getUTCHours()).padStart(2, '0');
-          const mm = String(d.getUTCMinutes()).padStart(2, '0');
-          return `${datePart} ${hh}:${mm}`;
-        }
-        return datePart;
-      }
-      return String(val).trim();
+    function closeImportWeekModal() {
+      pendingExcelImport = null;
+      document.getElementById('import-week-modal').classList.add('hidden');
     }
 
-    function extractDateAndTime(rawStr, fallbackTime) {
-      const s = String(rawStr || '').trim();
-      if (!s) return { date: '', time: fallbackTime };
-      const mIso = s.match(/(\d{4}-\d{2}-\d{2})(?:[T\s]+(\d{1,2}:\d{2}))?/);
-      if (mIso) return { date: mIso[1], time: mIso[2] ? mIso[2].padStart(5, '0') : fallbackTime };
-      const mLat = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}:\d{2}))?/);
-      if (mLat) {
-        const yr = mLat[3].length === 2 ? `20${mLat[3]}` : mLat[3];
-        const iso = `${yr}-${mLat[2].padStart(2, '0')}-${mLat[1].padStart(2, '0')}`;
-        return { date: iso, time: mLat[4] ? mLat[4].padStart(5, '0') : fallbackTime };
+    async function confirmImportWeekCode() {
+      if (!pendingExcelImport) return;
+      const numVal = parseInt(document.getElementById('import-week-num-input').value, 10);
+      if (isNaN(numVal) || numVal < 1 || numVal > 53) {
+        showToast('Ingresa un número de semana válido (entre 1 y 53).', 'error');
+        return;
       }
-      return { date: s.slice(0, 10), time: fallbackTime };
+      const { fileName, wb, b64 } = pendingExcelImport;
+      closeImportWeekModal();
+      await finalizeExcelImportForWeek(`S${String(numVal).padStart(2, '0')}`, fileName, wb, b64);
     }
 
     function handleExcelUpload(event) {
@@ -1326,246 +1339,266 @@
       if (!file || !window.XLSX) return;
       const reader = new FileReader();
       reader.onload = async e => {
-        const arr = new Uint8Array(e.target.result);
-        const wb = XLSX.read(arr, { type: 'array' });
-        let binary = '';
-        for (let i = 0; i < arr.byteLength; i++) binary += String.fromCharCode(arr[i]);
-        const b64 = btoa(binary);
-
-        const matchWeek = file.name.match(/S(\d{1,2})/i);
-        const weekCode = matchWeek ? `S${matchWeek[1].padStart(2, '0')}` : `S${new Date().getDate()}`;
-        const targetSheets = ['ELEC', 'INST', 'AAC', 'PG'];
-        const parsedActs = [];
-
-        targetSheets.forEach(shName => {
-          const ws = wb.Sheets[shName];
-          if (!ws) return;
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
-          // Detectar dinámicamente la fila de encabezados y las columnas reales
-          let headerRowIdx = -1;
-          let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
-          let colRealStart = 12, colRealEnd = 13, colProgress = -1, colStatus = -1, colResp = 17;
-          let colHHP = 23, colQTec = 24, colDurZ = 25, colHHReal = 26, colStatusAK = 36, colObs = 40;
-
-          for (let r = 0; r < Math.min(15, rows.length); r++) {
-            const rowStrs = rows[r].map(c => String(c || '').trim().toUpperCase());
-            const joined = rowStrs.join(' | ');
-            if (joined.includes('OT') || joined.includes('ACTIVIDAD') || joined.includes('DESCRIPCI') || joined.includes('TAG')) {
-              headerRowIdx = r;
-              rowStrs.forEach((h, cIdx) => {
-                if (h === 'ITEM' || h === 'ÍTEM') colItem = cIdx;
-                else if (h.includes('OT') && !h.includes('TOTAL')) colOt = cIdx;
-                else if (h.includes('TAG') || h.includes('06 DÍGITOS') || h.includes('06 DIGITOS')) colTag = cIdx;
-                else if (h.includes('REFERENCIA') || h.includes('EQUIPO')) colRef = cIdx;
-                else if (h.includes('TIPO')) colTipo = cIdx;
-                else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
-                else if (h.includes('INICIO') && cIdx < 12) colProgStart = cIdx;
-                else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
-                else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
-                else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 15) colRealEnd = cIdx;
-                else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 14) colProgress = cIdx;
-                else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 16 && cIdx <= 22) colResp = cIdx;
-                else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
-                else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
-                else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
-                else if (h.includes('ESTADO') && cIdx >= 15) colStatusAK = cIdx;
-                else if ((h.includes('OBSERVA') || h.includes('COMENTARIO')) && cIdx >= 35) colObs = cIdx;
-              });
-              break;
-            }
+        try {
+          const arr = new Uint8Array(e.target.result);
+          const wb = XLSX.read(arr, { type: 'array' });
+          let binary = '';
+          const chunkSize = 0x8000;
+          for (let i = 0; i < arr.byteLength; i += chunkSize) {
+            binary += String.fromCharCode.apply(null, arr.subarray(i, i + chunkSize));
           }
+          const b64 = btoa(binary);
 
-          const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 6;
-
-          for (let r = startRow; r < rows.length; r++) {
-            const row = rows[r];
-            const itemVal = String(row[colItem] || '').trim();
-            const otRaw = String(row[colOt] || '').trim();
-            const tagRaw = String(row[colTag] || '').trim();
-            const refRaw = String(row[colRef] || '').trim();
-            const tipoRaw = String(row[colTipo] || '').trim();
-            let desc = String(row[colDesc] || '').trim();
-
-            if (!desc || desc.length < 4) {
-              for (let c = 3; c <= 10; c++) {
-                const cand = String(row[c] || '').trim();
-                if (cand.length > desc.length && !/^\d+(\.\d+)?$/.test(cand)) desc = cand;
-              }
-            }
-
-            const upDesc = desc.toUpperCase();
-            const upOt = otRaw.toUpperCase();
-            if (!desc || desc.length < 4) continue;
-            if (upDesc === 'ACTIVIDAD' || upDesc === 'DESCRIPCIÓN' || upDesc === 'DESCRIPCION' || upDesc === 'PRIORIDAD' || upDesc.startsWith('TOTAL')) continue;
-            if (upOt.includes('N° OT') || upOt.includes('OT SHP') || upOt === 'OT') continue;
-
-            const hasValidOt = Boolean(otRaw) && !['PENDIENTE', 'SIN OT', 'S/OT', '-', 'N/A', 'NA'].includes(upOt);
-            const pStart = formatExcelDateCell(row[colProgStart]);
-            const pEnd = formatExcelDateCell(row[colProgEnd]);
-            const rawRealStart = formatExcelDateCell(row[colRealStart]);
-            const rawRealEnd = formatExcelDateCell(row[colRealEnd]);
-
-            // Columna X = índice 23 (HH Programadas)
-            const hhP = parseCleanHours(row[colHHP] !== '' ? row[colHHP] : row[23]);
-
-            // Ignorar filas que sean solo encabezados o separadores internos sin OT, TAG, HH ni fechas
-            if (!hasValidOt && !tagRaw && hhP === 0 && !pStart && !rawRealStart) continue;
-
-            // Localizar exactamente la columna de % Avance (ignorando celdas de Hora como 07:00 = 0.29166!)
-            let effectiveProgCol = colProgress;
-            let statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : '').trim().toUpperCase();
-
-            // Si en la fila aparece EJECUTADO o NO EJECUTADO en las columnas finales (ej. AK), el % Avance está justo a su izquierda (AJ)
-            for (let c = row.length - 1; c >= 14; c--) {
-              const cellTxt = String(row[c] || '').trim().toUpperCase();
-              if (cellTxt === 'EJECUTADO' || cellTxt === 'NO EJECUTADO' || cellTxt === 'EN PROCESO' || cellTxt === 'COMPLETADO') {
-                statusCellAK = cellTxt;
-                if (c - 1 >= 14) effectiveProgCol = c - 1;
-                break;
-              }
-            }
-            if (effectiveProgCol < 0) effectiveProgCol = 14;
-
-            const progColLetter = XLSX.utils.encode_col(effectiveProgCol);
-            const nativeProgCell = ws[`${progColLetter}${r + 1}`];
-            const rawProgCell = nativeProgCell ? nativeProgCell.v : row[effectiveProgCol];
-            const formattedProgText = nativeProgCell && nativeProgCell.w ? String(nativeProgCell.w).trim() : '';
-            const isTimeFormatted = nativeProgCell && nativeProgCell.z && (String(nativeProgCell.z).includes('h') || String(nativeProgCell.z).includes(':'));
-
-            let progress = 0;
-            if (formattedProgText && formattedProgText.includes('%')) {
-              const pctFromFmt = parseFloat(formattedProgText.replace('%', '').replace(',', '.').trim());
-              if (!isNaN(pctFromFmt) && pctFromFmt >= 0 && pctFromFmt <= 100) {
-                progress = Math.round(pctFromFmt);
-              }
-            } else if (!isTimeFormatted && rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '' && !String(rawProgCell).includes(':')) {
-              const strVal = String(rawProgCell).trim();
-              const hasPctSign = strVal.includes('%');
-              const parsedNum = typeof rawProgCell === 'number'
-                ? rawProgCell
-                : parseFloat(strVal.replace('%', '').replace(',', '.').trim());
-
-              if (!isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 100) {
-                if (hasPctSign) {
-                  progress = Math.round(parsedNum);
-                } else if (parsedNum > 0 && parsedNum <= 1) {
-                  progress = Math.round(parsedNum * 100);
-                } else {
-                  progress = Math.round(parsedNum);
-                }
-              }
-            } else if (statusCellAK === 'EJECUTADO' || statusCellAK === 'COMPLETADO') {
-              progress = 100;
-            } else if (statusCellAK === 'NO EJECUTADO') {
-              progress = 0;
-            }
-
-            const responsible = String(row[colResp] || '').trim();
-            const obsText = String(row[colObs] || '').trim();
-
-            const qTecExcel = Math.round(parseCleanHours(row[colQTec]));
-            const durZExcel = parseCleanHours(row[colDurZ]);
-            let hhRealExcel = parseCleanHours(row[colHHReal]);
-            if (hhRealExcel === 0 && qTecExcel > 0 && durZExcel > 0) {
-              hhRealExcel = Math.round(qTecExcel * durZExcel * 100) / 100;
-            }
-
-            const finalStatus = progress >= 100
-              ? 'EJECUTADO'
-              : (progress > 0 || statusCellAK.includes('PROCESO') || statusCellP.includes('PROCESO') || hhRealExcel > 0)
-                ? 'EN PROCESO'
-                : 'PENDIENTE';
-
-            const startParsed = extractDateAndTime(rawRealStart, '07:00');
-            const endParsed = extractDateAndTime(rawRealEnd, '19:00');
-
-            // Solo reconstruir jornada inicial si realmente tiene avance > 0 o HH reales > 0
-            const initialLogs = [];
-            if (progress > 0 || hhRealExcel > 0) {
-              const execNames = responsible
-                ? responsible.split(/[,;/]+/).map(s => s.trim()).filter(Boolean)
-                : ['Personal registrado en Excel'];
-              const effQTec = qTecExcel > 0 ? qTecExcel : Math.max(1, execNames.length);
-              const effHH = hhRealExcel > 0 ? hhRealExcel : (progress >= 100 ? hhP : 0);
-              const progStartParsed = extractDateAndTime(pStart, '07:00');
-              const progEndParsed = extractDateAndTime(pEnd, '19:00');
-              const effStartDate = startParsed.date || progStartParsed.date || endParsed.date || progEndParsed.date || '';
-              const effEndDate = endParsed.date || progEndParsed.date || effStartDate;
-
-              initialLogs.push({
-                id: `log-xls-${weekCode}-${shName}-${r}`,
-                date: effStartDate,
-                endDate: effEndDate,
-                startTime: startParsed.time || '07:00',
-                endTime: endParsed.time || '19:00',
-                supervisor: responsible || 'Cargado desde Excel',
-                technicians: execNames,
-                qTec: effQTec,
-                hh: effHH,
-                progressAfter: progress,
-                workDesc: obsText || 'Ejecución registrada en programa Excel importado.',
-                observations: obsText,
-                photos: []
-              });
-            }
-
-            parsedActs.push({
-              id: `act-${weekCode}-${shName}-${r}`,
-              sheet: shName,
-              rowIndex: r + 1,
-              item: itemVal || `${r - startRow + 1}`,
-              ot: hasValidOt ? otRaw : '',
-              tag: tagRaw,
-              reference: refRaw,
-              maintType: tipoRaw,
-              progStart: pStart,
-              progEnd: pEnd,
-              description: desc,
-              hhP,
-              hh: initialLogs.length > 0 ? initialLogs[0].hh : hhRealExcel,
-              qTec: initialLogs.length > 0 ? initialLogs[0].qTec : qTecExcel,
-              progress,
-              status: finalStatus,
-              responsible,
-              startDate: startParsed.date || extractDateAndTime(pStart, '07:00').date || '',
-              endDate: endParsed.date || extractDateAndTime(pEnd, '19:00').date || '',
-              observations: obsText,
-              unplanned: !hasValidOt,
-              logs: initialLogs
-            });
+          const detectedNum = detectWeekNumberFromWorkbook(file.name, wb);
+          if (detectedNum !== null) {
+            const weekCode = `S${String(detectedNum).padStart(2, '0')}`;
+            await finalizeExcelImportForWeek(weekCode, file.name, wb, b64);
+          } else {
+            // Sugerir la siguiente semana disponible si el archivo no indica número de semana
+            const existingNums = getSortedWeekKeys().map(k => parseInt(k.replace(/\D/g, ''), 10)).filter(n => !isNaN(n));
+            const nextSuggested = existingNums.length > 0 ? Math.min(53, Math.max(...existingNums) + 1) : 50;
+            pendingExcelImport = { fileName: file.name, wb, b64 };
+            document.getElementById('import-file-label').textContent = file.name;
+            document.getElementById('import-week-num-input').value = nextSuggested;
+            document.getElementById('import-week-modal').classList.remove('hidden');
+            lucide.createIcons();
           }
-        });
-
-        if (parsedActs.length === 0) {
-          showToast('No se encontraron actividades válidas en hojas ELEC, INST, AAC o PG.', 'error');
-          return;
+        } catch (err) {
+          console.error('Error al leer Excel:', err);
+          showToast('Error al procesar el archivo Excel. Verifica que sea un .xlsx válido.', 'error');
         }
-
-        const preDoneCount = parsedActs.filter(a => a.progress >= 100).length;
-        weeksStore[weekCode] = {
-          weekId: weekCode,
-          weekCode,
-          weekLabel: `Semana ${weekCode.replace('S', '')}`,
-          programName: file.name,
-          uploadedAt: new Date().toLocaleDateString('es-PE'),
-          rawWorkbookBase64: b64,
-          activities: parsedActs
-        };
-        activeWeekId = weekCode;
-        await saveWeekLocal(weeksStore[weekCode]);
-        await pushWeekToCloud(weeksStore[weekCode]);
-        renderAll();
-        showToast(`Programa ${weekCode} cargado (${parsedActs.length} OTs · ${preDoneCount} ya al 100%).`, 'success');
       };
       reader.readAsArrayBuffer(file);
       event.target.value = '';
     }
 
+    async function finalizeExcelImportForWeek(weekCode, fileName, wb, b64) {
+      const targetSheets = ['ELEC', 'INST', 'AAC', 'PG'];
+      const parsedActs = [];
+
+      targetSheets.forEach(shName => {
+        const ws = wb.Sheets[shName];
+        if (!ws) return;
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+        // Detectar dinámicamente la fila de encabezados y las columnas reales
+        let headerRowIdx = -1;
+        let colItem = 0, colOt = 1, colTag = 2, colRef = 3, colTipo = 4, colDesc = 6, colProgStart = 8, colProgEnd = 9;
+        let colRealStart = 12, colRealEnd = 13, colProgress = -1, colStatus = -1, colResp = 17;
+        let colHHP = 23, colQTec = 24, colDurZ = 25, colHHReal = 26, colStatusAK = 36, colObs = 40;
+
+        for (let r = 0; r < Math.min(15, rows.length); r++) {
+          const rowStrs = rows[r].map(c => String(c || '').trim().toUpperCase());
+          const joined = rowStrs.join(' | ');
+          if (joined.includes('OT') || joined.includes('ACTIVIDAD') || joined.includes('DESCRIPCI') || joined.includes('TAG')) {
+            headerRowIdx = r;
+            rowStrs.forEach((h, cIdx) => {
+              if (h === 'ITEM' || h === 'ÍTEM') colItem = cIdx;
+              else if (h.includes('OT') && !h.includes('TOTAL')) colOt = cIdx;
+              else if (h.includes('TAG') || h.includes('06 DÍGITOS') || h.includes('06 DIGITOS')) colTag = cIdx;
+              else if (h.includes('REFERENCIA') || h.includes('EQUIPO')) colRef = cIdx;
+              else if (h.includes('TIPO')) colTipo = cIdx;
+              else if (h.includes('ACTIVIDAD') || h.includes('DESCRIPCI')) colDesc = cIdx;
+              else if (h.includes('INICIO') && cIdx < 12) colProgStart = cIdx;
+              else if (h.includes('FIN') && cIdx < 12) colProgEnd = cIdx;
+              else if (h.includes('INICIO') && cIdx >= 12 && cIdx <= 14) colRealStart = cIdx;
+              else if (h.includes('FIN') && cIdx >= 12 && cIdx <= 15) colRealEnd = cIdx;
+              else if ((h.includes('AVANCE') || h === '% AVANCE' || h === '%') && cIdx >= 14) colProgress = cIdx;
+              else if ((h.includes('RESPONSABLE') || h.includes('EJECUTOR') || h.includes('SUPERVISOR')) && cIdx >= 16 && cIdx <= 22) colResp = cIdx;
+              else if (h.includes('HH.P') || h.includes('HH PROG')) colHHP = cIdx;
+              else if (h.includes('Q TEC') || h.includes('CANT. TEC') || h === 'TECNICOS') colQTec = cIdx;
+              else if (h.includes('HH REAL') || h === 'HH') colHHReal = cIdx;
+              else if (h.includes('ESTADO') && cIdx >= 15) colStatusAK = cIdx;
+              else if ((h.includes('OBSERVA') || h.includes('COMENTARIO')) && cIdx >= 35) colObs = cIdx;
+            });
+            break;
+          }
+        }
+
+        const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 6;
+
+        for (let r = startRow; r < rows.length; r++) {
+          const row = rows[r];
+          const itemVal = String(row[colItem] || '').trim();
+          const otRaw = String(row[colOt] || '').trim();
+          const tagRaw = String(row[colTag] || '').trim();
+          const refRaw = String(row[colRef] || '').trim();
+          const tipoRaw = String(row[colTipo] || '').trim();
+          let desc = String(row[colDesc] || '').trim();
+
+          if (!desc || desc.length < 4) {
+            for (let c = 3; c <= 10; c++) {
+              const cand = String(row[c] || '').trim();
+              if (cand.length > desc.length && !/^\d+(\.\d+)?$/.test(cand)) desc = cand;
+            }
+          }
+
+          const upDesc = desc.toUpperCase();
+          const upOt = otRaw.toUpperCase();
+          if (!desc || desc.length < 4) continue;
+          if (upDesc === 'ACTIVIDAD' || upDesc === 'DESCRIPCIÓN' || upDesc === 'DESCRIPCION' || upDesc === 'PRIORIDAD' || upDesc.startsWith('TOTAL')) continue;
+          if (upOt.includes('N° OT') || upOt.includes('OT SHP') || upOt === 'OT') continue;
+
+          const hasValidOt = Boolean(otRaw) && !['PENDIENTE', 'SIN OT', 'S/OT', '-', 'N/A', 'NA'].includes(upOt);
+          const pStart = formatExcelDateCell(row[colProgStart]);
+          const pEnd = formatExcelDateCell(row[colProgEnd]);
+          const rawRealStart = formatExcelDateCell(row[colRealStart]);
+          const rawRealEnd = formatExcelDateCell(row[colRealEnd]);
+
+          const hhP = parseCleanHours(row[colHHP] !== '' ? row[colHHP] : row[23]);
+
+          if (!hasValidOt && !tagRaw && hhP === 0 && !pStart && !rawRealStart) continue;
+
+          let effectiveProgCol = colProgress;
+          let statusCellAK = String(row[colStatusAK] !== undefined ? row[colStatusAK] : '').trim().toUpperCase();
+
+          for (let c = row.length - 1; c >= 14; c--) {
+            const cellTxt = String(row[c] || '').trim().toUpperCase();
+            if (cellTxt === 'EJECUTADO' || cellTxt === 'NO EJECUTADO' || cellTxt === 'EN PROCESO' || cellTxt === 'COMPLETADO') {
+              statusCellAK = cellTxt;
+              if (c - 1 >= 14) effectiveProgCol = c - 1;
+              break;
+            }
+          }
+          if (effectiveProgCol < 0) effectiveProgCol = 14;
+
+          const progColLetter = XLSX.utils.encode_col(effectiveProgCol);
+          const nativeProgCell = ws[`${progColLetter}${r + 1}`];
+          const rawProgCell = nativeProgCell ? nativeProgCell.v : row[effectiveProgCol];
+          const formattedProgText = nativeProgCell && nativeProgCell.w ? String(nativeProgCell.w).trim() : '';
+          const isTimeFormatted = nativeProgCell && nativeProgCell.z && (String(nativeProgCell.z).includes('h') || String(nativeProgCell.z).includes(':'));
+
+          let progress = 0;
+          if (formattedProgText && formattedProgText.includes('%')) {
+            const pctFromFmt = parseFloat(formattedProgText.replace('%', '').replace(',', '.').trim());
+            if (!isNaN(pctFromFmt) && pctFromFmt >= 0 && pctFromFmt <= 100) {
+              progress = Math.round(pctFromFmt);
+            }
+          } else if (!isTimeFormatted && rawProgCell !== null && rawProgCell !== undefined && String(rawProgCell).trim() !== '' && !String(rawProgCell).includes(':')) {
+            const strVal = String(rawProgCell).trim();
+            const hasPctSign = strVal.includes('%');
+            const parsedNum = typeof rawProgCell === 'number'
+              ? rawProgCell
+              : parseFloat(strVal.replace('%', '').replace(',', '.').trim());
+
+            if (!isNaN(parsedNum) && parsedNum >= 0 && parsedNum <= 100) {
+              if (hasPctSign) {
+                progress = Math.round(parsedNum);
+              } else if (parsedNum > 0 && parsedNum <= 1) {
+                progress = Math.round(parsedNum * 100);
+              } else {
+                progress = Math.round(parsedNum);
+              }
+            }
+          } else if (statusCellAK === 'EJECUTADO' || statusCellAK === 'COMPLETADO') {
+            progress = 100;
+          } else if (statusCellAK === 'NO EJECUTADO') {
+            progress = 0;
+          }
+
+          const responsible = String(row[colResp] || '').trim();
+          const obsText = String(row[colObs] || '').trim();
+
+          const qTecExcel = Math.round(parseCleanHours(row[colQTec]));
+          const durZExcel = parseCleanHours(row[colDurZ]);
+          let hhRealExcel = parseCleanHours(row[colHHReal]);
+          if (hhRealExcel === 0 && qTecExcel > 0 && durZExcel > 0) {
+            hhRealExcel = Math.round(qTecExcel * durZExcel * 100) / 100;
+          }
+
+          const finalStatus = progress >= 100
+            ? 'EJECUTADO'
+            : (progress > 0 || statusCellAK.includes('PROCESO') || hhRealExcel > 0)
+              ? 'EN PROCESO'
+              : 'PENDIENTE';
+
+          const startParsed = extractDateAndTime(rawRealStart, '07:00');
+          const endParsed = extractDateAndTime(rawRealEnd, '19:00');
+
+          const initialLogs = [];
+          if (progress > 0 || hhRealExcel > 0) {
+            const execNames = responsible
+              ? responsible.split(/[,;/]+/).map(s => s.trim()).filter(Boolean)
+              : ['Personal registrado en Excel'];
+            const effQTec = qTecExcel > 0 ? qTecExcel : Math.max(1, execNames.length);
+            const effHH = hhRealExcel > 0 ? hhRealExcel : (progress >= 100 ? hhP : 0);
+            const progStartParsed = extractDateAndTime(pStart, '07:00');
+            const progEndParsed = extractDateAndTime(pEnd, '19:00');
+            const effStartDate = startParsed.date || progStartParsed.date || endParsed.date || progEndParsed.date || '';
+            const effEndDate = endParsed.date || progEndParsed.date || effStartDate;
+
+            initialLogs.push({
+              id: `log-xls-${weekCode}-${shName}-${r}`,
+              date: effStartDate,
+              endDate: effEndDate,
+              startTime: startParsed.time || '07:00',
+              endTime: endParsed.time || '19:00',
+              supervisor: responsible || 'Cargado desde Excel',
+              technicians: execNames,
+              qTec: effQTec,
+              hh: effHH,
+              progressAfter: progress,
+              workDesc: obsText || 'Ejecución registrada en programa Excel importado.',
+              observations: obsText,
+              photos: []
+            });
+          }
+
+          parsedActs.push({
+            id: `act-${weekCode}-${shName}-${r}`,
+            sheet: shName,
+            rowIndex: r + 1,
+            item: itemVal || `${r - startRow + 1}`,
+            ot: hasValidOt ? otRaw : '',
+            tag: tagRaw,
+            reference: refRaw,
+            maintType: tipoRaw,
+            progStart: pStart,
+            progEnd: pEnd,
+            description: desc,
+            hhP,
+            hh: initialLogs.length > 0 ? initialLogs[0].hh : hhRealExcel,
+            qTec: initialLogs.length > 0 ? initialLogs[0].qTec : qTecExcel,
+            progress,
+            status: finalStatus,
+            responsible,
+            startDate: startParsed.date || extractDateAndTime(pStart, '07:00').date || '',
+            endDate: endParsed.date || extractDateAndTime(pEnd, '19:00').date || '',
+            observations: obsText,
+            unplanned: !hasValidOt,
+            logs: initialLogs
+          });
+        }
+      });
+
+      if (parsedActs.length === 0) {
+        showToast('No se encontraron actividades válidas en hojas ELEC, INST, AAC o PG.', 'error');
+        return;
+      }
+
+      const preDoneCount = parsedActs.filter(a => a.progress >= 100).length;
+      const weekNumClean = parseInt(weekCode.replace(/\D/g, ''), 10);
+      weeksStore[weekCode] = {
+        weekId: weekCode,
+        weekCode,
+        weekLabel: `Semana ${isNaN(weekNumClean) ? weekCode.replace('S', '') : weekNumClean}`,
+        programName: fileName,
+        uploadedAt: new Date().toLocaleDateString('es-PE'),
+        rawWorkbookBase64: b64,
+        activities: parsedActs
+      };
+      activeWeekId = weekCode;
+      await saveWeekLocal(weeksStore[weekCode]);
+      await pushWeekToCloud(weeksStore[weekCode]);
+      renderAll();
+      if (currentUser && currentUser.role === 'PLANNER') renderWeeksHistory();
+      showToast(`Programa ${weekCode} cargado (${parsedActs.length} OTs · ${preDoneCount} ya al 100%).`, 'success');
+    }
+
     function renderWeeksHistory() {
       const grid = document.getElementById('weeks-history-grid');
       if (!grid) return;
-      const keys = Object.keys(weeksStore);
+      const keys = getSortedWeekKeys();
       grid.innerHTML = keys.map(k => {
         const w = weeksStore[k];
         const acts = w.activities || [];
