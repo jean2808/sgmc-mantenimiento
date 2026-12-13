@@ -799,6 +799,32 @@
 
     let personnelRoster = JSON.parse(localStorage.getItem('sgmc_personnel') || 'null') || defaultPersonnel;
 
+    function isDefaultMockPersonnel(list) {
+      if (!Array.isArray(list) || list.length === 0) return true;
+      return list.length === defaultPersonnel.length && list[0]?.dni === '44120981' && list[0]?.name === 'ARANA CORONADO FELIX ELVIS';
+    }
+
+    async function syncPersonnelAcrossAllWeeks() {
+      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+      localStorage.setItem('sgmc_personnel_updated_at', String(Date.now()));
+      if (!supabaseClient) return;
+      const keys = Object.keys(weeksStore);
+      if (keys.length === 0) {
+        await pushWeekToCloud({
+          weekId: 'S49',
+          weekCode: 'S49',
+          weekLabel: 'Semana 49',
+          programName: 'Padrón SGMC',
+          uploadedAt: new Date().toLocaleDateString('es-PE'),
+          activities: []
+        });
+        return;
+      }
+      for (const k of keys) {
+        await pushWeekToCloud(weeksStore[k]);
+      }
+    }
+
     // ---------------- ALMACENAMIENTO LOCAL (INDEXEDDB) + SUPABASE ----------------
     let weeksStore = {
       S49: {
@@ -940,11 +966,21 @@
               activities: row.activities || []
             };
             saveWeekLocal(weeksStore[row.week_id]);
-            if (Array.isArray(row.personnel) && row.personnel.length > 0) {
-              personnelRoster = row.personnel;
-              localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
-            }
           });
+
+          // Elegir el padrón de personal real (no genérico) más reciente entre la nube y local
+          const cloudNonDefaultRows = data
+            .filter(r => Array.isArray(r.personnel) && r.personnel.length > 0 && !isDefaultMockPersonnel(r.personnel))
+            .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+
+          if (cloudNonDefaultRows.length > 0) {
+            personnelRoster = cloudNonDefaultRows[0].personnel;
+            localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
+          } else if (!isDefaultMockPersonnel(personnelRoster)) {
+            // Si local tiene el padrón real pero la nube aún tenía los genéricos, actualizar la nube
+            await syncPersonnelAcrossAllWeeks();
+          }
+
           if (!weeksStore[activeWeekId]) activeWeekId = Object.keys(weeksStore)[0];
           if (currentUser) {
             if (currentUser.role === 'PLANNER') {
@@ -1156,10 +1192,9 @@
     async function updatePersonnelField(idx, field, val) {
       if (!personnelRoster[idx]) return;
       personnelRoster[idx][field] = val.trim();
-      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
       if (field === 'role') renderPersonnelTable();
-      if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
-      showToast('Dato de personal actualizado.', 'success');
+      await syncPersonnelAcrossAllWeeks();
+      showToast('Dato de personal actualizado y guardado en la nube.', 'success');
     }
 
     async function addNewPersonnelRow() {
@@ -1171,16 +1206,14 @@
         area: 'ELEC',
         role: 'TECNICO'
       });
-      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
       renderPersonnelTable();
-      if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
+      await syncPersonnelAcrossAllWeeks();
     }
 
     async function deletePersonnelRow(idx) {
       personnelRoster.splice(idx, 1);
-      localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
       renderPersonnelTable();
-      if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
+      await syncPersonnelAcrossAllWeeks();
       showToast('Registro eliminado del padrón.', 'info');
     }
 
@@ -1223,10 +1256,9 @@
         }
         if (imported.length > 0) {
           personnelRoster = imported;
-          localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
           renderPersonnelTable();
-          if (getActiveWeek()) await pushWeekToCloud(getActiveWeek());
-          showToast(`${imported.length} trabajadores cargados en el padrón.`, 'success');
+          await syncPersonnelAcrossAllWeeks();
+          showToast(`${imported.length} trabajadores cargados y guardados en la nube.`, 'success');
         }
       };
       reader.readAsArrayBuffer(file);
