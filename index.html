@@ -977,6 +977,12 @@
       if (!supabaseClient) return;
       try {
         setCloudStatus(true, 'Sincronizando...');
+        // Primero subir cualquier semana local que tenga OTs cargadas para asegurar que la nube tenga todo
+        for (const k of Object.keys(weeksStore)) {
+          if ((weeksStore[k].activities || []).length > 0) {
+            await pushWeekToCloud(weeksStore[k]);
+          }
+        }
         const { data, error } = await supabaseClient.from('sgmc_weeks').select('*');
         if (error) throw error;
         if (data && data.length > 0) {
