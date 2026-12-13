@@ -980,8 +980,18 @@
         const { data, error } = await supabaseClient.from('sgmc_weeks').select('*');
         if (error) throw error;
         if (data && data.length > 0) {
+          let needsCloudReupload = false;
           data.forEach(row => {
             const existing = weeksStore[row.week_id] || {};
+            const cloudActs = Array.isArray(row.activities) ? row.activities : [];
+            const localActs = Array.isArray(existing.activities) ? existing.activities : [];
+
+            // Si local tiene OTs reales pero en Supabase estaba vacía (0 OTs), conservar local y marcar para subir
+            if (cloudActs.length === 0 && localActs.length > 0) {
+              needsCloudReupload = true;
+              return;
+            }
+
             weeksStore[row.week_id] = {
               weekId: row.week_id,
               weekCode: row.week_code || row.week_id,
@@ -989,10 +999,25 @@
               programName: row.program_name || existing.programName || '',
               uploadedAt: row.uploaded_at || existing.uploadedAt || '',
               rawWorkbookBase64: existing.rawWorkbookBase64 || null,
-              activities: row.activities || []
+              activities: cloudActs
             };
             saveWeekLocal(weeksStore[row.week_id]);
           });
+
+          // Si el navegador nuevo tenía S49 vacía de plantilla y en la nube ya hay semanas reales, quitar S49 vacía
+          const cloudIds = new Set(data.map(r => r.week_id));
+          if (weeksStore.S49 && (weeksStore.S49.activities || []).length === 0 && !cloudIds.has('S49') && Object.keys(weeksStore).length > 1) {
+            delete weeksStore.S49;
+            await deleteWeekLocal('S49');
+          }
+
+          if (needsCloudReupload) {
+            for (const k of Object.keys(weeksStore)) {
+              if ((weeksStore[k].activities || []).length > 0) {
+                await pushWeekToCloud(weeksStore[k]);
+              }
+            }
+          }
 
           // Elegir el padrón de personal real (no genérico) más reciente entre la nube y local
           const cloudNonDefaultRows = data
@@ -1003,11 +1028,14 @@
             personnelRoster = cloudNonDefaultRows[0].personnel;
             localStorage.setItem('sgmc_personnel', JSON.stringify(personnelRoster));
           } else if (!isDefaultMockPersonnel(personnelRoster)) {
-            // Si local tiene el padrón real pero la nube aún tenía los genéricos, actualizar la nube
             await syncPersonnelAcrossAllWeeks();
           }
 
-          if (!weeksStore[activeWeekId]) activeWeekId = Object.keys(weeksStore)[0];
+          const sortedKeys = getSortedWeekKeys();
+          if (!weeksStore[activeWeekId] || ((weeksStore[activeWeekId].activities || []).length === 0 && sortedKeys.length > 0)) {
+            const firstWithData = sortedKeys.find(k => (weeksStore[k].activities || []).length > 0);
+            activeWeekId = firstWithData || sortedKeys[0];
+          }
           if (currentUser) {
             if (currentUser.role === 'PLANNER') {
               renderPersonnelTable();
