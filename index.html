@@ -153,7 +153,7 @@
             class="bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl px-2.5 py-2 focus:outline-none">
           </select>
 
-          <button type="button" onclick="syncAllFromCloud()" title="Sincronizar con Supabase"
+          <button type="button" onclick="syncAllFromCloud()" oncontextmenu="event.preventDefault(); openCloudSyncModal();" title="Sincronizar con Supabase (clic derecho para configurar clave)"
             class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
             <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i>
@@ -859,6 +859,16 @@
     }
 
     function initSupabase() {
+      // Limpiar claves antiguas de proyectos previos si no coinciden con el proyecto actual
+      const savedUrl = localStorage.getItem('sgmc_sb_url');
+      const savedKey = localStorage.getItem('sgmc_sb_key');
+      if (savedUrl && savedUrl !== DEFAULT_SB_URL) {
+        localStorage.removeItem('sgmc_sb_url');
+        localStorage.removeItem('sgmc_sb_key');
+      } else if (savedKey && savedKey !== DEFAULT_SB_KEY && !savedKey.startsWith('eyJ')) {
+        localStorage.removeItem('sgmc_sb_key');
+      }
+
       const url = localStorage.getItem('sgmc_sb_url') || DEFAULT_SB_URL;
       const key = localStorage.getItem('sgmc_sb_key') || DEFAULT_SB_KEY;
       const urlInp = document.getElementById('sb-url-input');
@@ -959,7 +969,12 @@
       } catch (err) {
         console.error('Supabase sync error:', err);
         setCloudStatus(false, 'Offline');
-        if (!silent) showToast(`Error Supabase: ${err?.message || 'Revisa conexión'}`, 'error');
+        if (!silent) {
+          showToast(`Error Supabase: ${err?.message || 'Clave inválida'}`, 'error');
+          if (String(err?.message || '').toLowerCase().includes('api key')) {
+            openCloudSyncModal();
+          }
+        }
       }
     }
 
