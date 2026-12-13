@@ -951,13 +951,20 @@
       if (!supabaseClient || !weekObj) return false;
       try {
         setCloudStatus(true, 'Guardando...');
+        const cleanActivities = (weekObj.activities || []).map(a => ({
+          ...a,
+          logs: (a.logs || []).map(l => ({
+            ...l,
+            photos: Array.isArray(l.photos) ? l.photos.slice(0, 3) : []
+          }))
+        }));
         const payload = {
           week_id: weekObj.weekId,
           week_code: weekObj.weekCode,
           week_label: weekObj.weekLabel,
           program_name: weekObj.programName || '',
           uploaded_at: weekObj.uploadedAt || '',
-          activities: weekObj.activities || [],
+          activities: cleanActivities,
           personnel: personnelRoster,
           updated_at: new Date().toISOString()
         };
@@ -967,7 +974,8 @@
         return true;
       } catch (err) {
         console.error('Supabase push error:', err);
-        setCloudStatus(false, 'Solo Local');
+        setCloudStatus(false, 'Error Subida');
+        showToast(`No se pudo subir ${weekObj.weekCode}: ${err?.message || 'Error de red'}`, 'error');
         return false;
       }
     }
@@ -977,24 +985,22 @@
       if (!supabaseClient) return;
       try {
         setCloudStatus(true, 'Sincronizando...');
-        // Primero subir cualquier semana local que tenga OTs cargadas para asegurar que la nube tenga todo
+        let pushedCount = 0;
         for (const k of Object.keys(weeksStore)) {
           if ((weeksStore[k].activities || []).length > 0) {
-            await pushWeekToCloud(weeksStore[k]);
+            const ok = await pushWeekToCloud(weeksStore[k]);
+            if (ok) pushedCount++;
           }
         }
         const { data, error } = await supabaseClient.from('sgmc_weeks').select('*');
         if (error) throw error;
         if (data && data.length > 0) {
-          let needsCloudReupload = false;
           data.forEach(row => {
             const existing = weeksStore[row.week_id] || {};
             const cloudActs = Array.isArray(row.activities) ? row.activities : [];
             const localActs = Array.isArray(existing.activities) ? existing.activities : [];
 
-            // Si local tiene OTs reales pero en Supabase estaba vacía (0 OTs), conservar local y marcar para subir
             if (cloudActs.length === 0 && localActs.length > 0) {
-              needsCloudReupload = true;
               return;
             }
 
@@ -1010,22 +1016,12 @@
             saveWeekLocal(weeksStore[row.week_id]);
           });
 
-          // Si el navegador nuevo tenía S49 vacía de plantilla y en la nube ya hay semanas reales, quitar S49 vacía
           const cloudIds = new Set(data.map(r => r.week_id));
           if (weeksStore.S49 && (weeksStore.S49.activities || []).length === 0 && !cloudIds.has('S49') && Object.keys(weeksStore).length > 1) {
             delete weeksStore.S49;
             await deleteWeekLocal('S49');
           }
 
-          if (needsCloudReupload) {
-            for (const k of Object.keys(weeksStore)) {
-              if ((weeksStore[k].activities || []).length > 0) {
-                await pushWeekToCloud(weeksStore[k]);
-              }
-            }
-          }
-
-          // Elegir el padrón de personal real (no genérico) más reciente entre la nube y local
           const cloudNonDefaultRows = data
             .filter(r => Array.isArray(r.personnel) && r.personnel.length > 0 && !isDefaultMockPersonnel(r.personnel))
             .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
@@ -1049,18 +1045,12 @@
             }
             renderAll();
           }
+          const totalCloudOts = data.reduce((sum, r) => sum + (Array.isArray(r.activities) ? r.activities.length : 0), 0);
           setCloudStatus(true, 'Sincronizado');
-          if (!silent) showToast(`Sincronizado (${data.length} semana(s) desde la nube).`, 'success');
+          if (!silent) showToast(`Nube al día: ${data.length} semana(s) · ${totalCloudOts} OTs.`, 'success');
         } else {
-          // Si la nube aún está vacía, subir automáticamente la semana local cargada
-          const localKeys = Object.keys(weeksStore);
-          for (const k of localKeys) {
-            if ((weeksStore[k].activities || []).length > 0) {
-              await pushWeekToCloud(weeksStore[k]);
-            }
-          }
           setCloudStatus(true, 'Sincronizado');
-          if (!silent) showToast('Conexión verificada y semana local subida a la nube.', 'success');
+          if (!silent) showToast(`Subidas ${pushedCount} semana(s) locales a la nube.`, 'success');
         }
       } catch (err) {
         console.error('Supabase sync error:', err);
