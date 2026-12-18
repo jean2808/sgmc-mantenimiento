@@ -310,6 +310,7 @@
               <option value="ALL">Todos los estados</option>
               <option value="PENDIENTE">Pendientes</option>
               <option value="EN PROCESO">En Proceso</option>
+              <option value="POR VALIDAR">Por validar / Observadas</option>
               <option value="EJECUTADO">Ejecutados (100%)</option>
               <option value="NP">No programadas</option>
             </select>
@@ -370,6 +371,7 @@
         </div>
 
         <div id="sub-activities-panel" class="hidden"></div>
+        <div id="validacion-panel" class="hidden"></div>
         <div id="lock-notice" class="hidden"></div>
 
         <form id="daily-report-form" novalidate class="space-y-4 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
@@ -574,7 +576,7 @@
           <div class="campo"><label for="nu-usuario">Usuario para ingresar</label><input id="nu-usuario" required autocapitalize="none" spellcheck="false" placeholder="se sugiere solo" class="font-mono" /></div>
           <div class="campo"><label for="nu-clave">Contraseña inicial</label><input id="nu-clave" required minlength="6" placeholder="mínimo 6 caracteres" class="font-mono" /></div>
           <div class="grid grid-cols-2 gap-2">
-            <div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol"><option value="SUPERVISOR">Supervisor</option><option value="PLANNER">Asistente de Planeamiento</option><option value="LECTOR">Solo lectura</option><option value="MASTER">Master</option></select></div>
+            <div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol"><option value="SUPERVISOR">Supervisor</option><option value="TECNICO">Técnico</option><option value="PLANNER">Asistente de Planeamiento</option><option value="LECTOR">Solo lectura</option><option value="MASTER">Master</option></select></div>
             <div class="campo"><label for="nu-area">Área</label><select id="nu-area"><option value="ELEC">ELEC</option><option value="INST">INST</option><option value="AAC">AAC</option><option value="PG">PG</option><option value="ALL">Todas</option></select></div>
           </div>
           <button type="submit" class="sm:col-span-2 py-3 rounded-xl bg-slate-900 text-white font-extrabold cursor-pointer">Crear usuario</button>
@@ -650,6 +652,19 @@
       <ul id="faltan-lista" class="px-5 py-4 space-y-2 text-sm font-bold text-slate-800"></ul>
       <div class="px-5 pb-5">
         <button type="button" id="faltan-ok" class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-extrabold cursor-pointer">Entendido, completar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL TEXTO (devolver OT) ===================== -->
+  <div id="texto-modal" class="hidden fixed inset-0 z-[92] bg-slate-950/75 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-3">
+      <h3 id="texto-title" class="text-base font-black text-slate-900">Observación</h3>
+      <p id="texto-message" class="text-xs text-slate-600"></p>
+      <textarea id="texto-input" rows="4" maxlength="500" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-[16px]" placeholder="Ej. Falta foto del tablero cerrado"></textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="texto-cancel" class="py-3 rounded-xl bg-slate-100 text-slate-800 text-sm font-extrabold cursor-pointer">Cancelar</button>
+        <button type="button" id="texto-ok" class="py-3 rounded-xl bg-orange-500 text-white text-sm font-extrabold cursor-pointer">Devolver</button>
       </div>
     </div>
   </div>
@@ -1133,7 +1148,7 @@
   const AREAS = ['ELEC', 'INST', 'AAC', 'PG'];
   const AREA_NOMBRE = { ELEC: 'Eléctrico', INST: 'Instrumentación', AAC: 'HVAC / AAC', PG: 'Puente Grúa' };
   const AREA_RGB = { ELEC: [22, 163, 74], INST: [202, 138, 4], AAC: [37, 99, 235], PG: [220, 38, 38] };
-  const ROL_NOMBRE = { MASTER: 'Master', PLANNER: 'Asistente de Planeamiento', SUPERVISOR: 'Supervisor', LECTOR: 'Solo lectura' };
+  const ROL_NOMBRE = { MASTER: 'Master', PLANNER: 'Asistente de Planeamiento', SUPERVISOR: 'Supervisor', TECNICO: 'Técnico', LECTOR: 'Solo lectura' };
   // Puestos de trabajo (escritura única, sin errores)
   const PUESTOS = ['Residente', 'Ingeniero de Planeamiento', 'Asistente de Planeamiento',
     'Supervisor Electricista', 'Supervisor Instrumentista', 'Supervisor HVAC', 'Supervisor de Puente Grúa', 'Supervisor Predictivo', 'Supervisor SSOMA',
@@ -1179,7 +1194,10 @@
   const esMaster = () => S.perfil && S.perfil.rol === 'MASTER';
   const esPlanner = () => S.perfil && (S.perfil.rol === 'MASTER' || S.perfil.rol === 'PLANNER');
   const esLector = () => S.perfil && S.perfil.rol === 'LECTOR';
-  const puedeReportarArea = a => S.perfil && (esPlanner() || (S.perfil.rol === 'SUPERVISOR' && (S.perfil.area === 'ALL' || S.perfil.area === a)));
+  const puedeReportarArea = a => S.perfil && (esPlanner() || (['SUPERVISOR', 'TECNICO'].includes(S.perfil.rol) && (S.perfil.area === 'ALL' || S.perfil.area === a)));
+  const puedeValidarArea = a => S.perfil && (esPlanner() || (S.perfil.rol === 'SUPERVISOR' && (S.perfil.area === 'ALL' || S.perfil.area === a)));
+  const esTecnico = () => S.perfil && S.perfil.rol === 'TECNICO';
+  const porValidar = x => x.avance >= 100 && !x.validada;
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); }));
   const semanaActual = () => S.semanas.find(s => s.id === S.semanaId) || null;
   const iconos = () => { try { window.lucide && lucide.createIcons(); } catch (e) {} };
@@ -1386,7 +1404,7 @@
       throw new Error('Perfil inactivo');
     }
     S.perfil = perfil;
-    $('role-badge').textContent = perfil.rol === 'MASTER' ? 'MASTER' : perfil.rol === 'PLANNER' ? 'ASISTENTE PLAN.' : perfil.rol === 'LECTOR' ? 'LECTURA' : `SUP · ${perfil.area === 'ALL' ? 'TODAS' : perfil.area}`;
+    $('role-badge').textContent = perfil.rol === 'MASTER' ? 'MASTER' : perfil.rol === 'PLANNER' ? 'ASISTENTE PLAN.' : perfil.rol === 'LECTOR' ? 'LECTURA' : `${perfil.rol === 'TECNICO' ? 'TÉC' : 'SUP'} · ${perfil.area === 'ALL' ? 'TODAS' : perfil.area}`;
     $('header-subtitle').textContent = `${nombreVisible(perfil) || perfil.usuario} · Planta Beneficio Nueva`;
     $('planner-panel').classList.toggle('hidden', !esPlanner());
     $('btn-manage-users').classList.toggle('hidden', !esMaster());
@@ -1395,7 +1413,7 @@
     $('btn-eliminar-semana').classList.toggle('hidden', !esMaster());
     document.querySelectorAll('.sel-puesto').forEach(sel => llenarPuestos(sel, ''));
     $('btn-nueva-np').classList.toggle('hidden', esLector());
-    S.area = perfil.rol === 'SUPERVISOR' && perfil.area !== 'ALL' ? perfil.area : 'ALL';
+    S.area = ['SUPERVISOR', 'TECNICO'].includes(perfil.rol) && perfil.area !== 'ALL' ? perfil.area : 'ALL';
     renderPildorasArea();
     mostrarVista('app-view');
     if (esPlanner()) cambiarTab('summary');
@@ -1504,11 +1522,16 @@
       else av = Math.round(s.reduce((t, x) => t + x.avance, 0) / s.length);
       g.avance = todas100 ? 100 : Math.min(av, 99);
       if (!todas100 && s.every(x => x.avance === 0)) g.avance = 0;
-      g.estado = g.avance >= 100 ? 'EJECUTADO' : s.some(x => x.avance > 0 || x.hh > 0) ? 'EN PROCESO' : 'PENDIENTE';
+      const todasValidadas = todas100 && s.every(x => x.validada);
+      g.porValidar = s.filter(porValidar);
+      g.observada = s.some(x => x.estado === 'OBSERVADA');
+      g.estado = todasValidadas ? 'EJECUTADO' : g.observada ? 'OBSERVADA' : todas100 ? 'POR VALIDAR'
+        : s.some(x => x.avance > 0 || x.hh > 0) ? 'EN PROCESO' : 'PENDIENTE';
+      g.cerrada = todasValidadas;
       g.noProgramada = s.every(x => x.no_programada);
       g.responsable = ([...s].reverse().find(x => x.responsable) || {}).responsable || '';
       g.observaciones = s.filter(x => x.observaciones && x.avance < 100).map(x => x.observaciones).join(' | ');
-      g.bloqueada = s.every(x => x.avance >= 100 && !x.liberada);
+      g.bloqueada = s.every(x => x.avance >= 100 && x.validada && !x.liberada);
       if (s.length > 1) {
         g.descripcion = g.hoja === 'PG'
           ? `Mantenimiento de Puente Grúa ${g.tag || ''}`.trim()
@@ -1532,7 +1555,7 @@
 
   function renderPildorasArea() {
     const cont = $('area-filter-pills');
-    const fijo = S.perfil && S.perfil.rol === 'SUPERVISOR' && S.perfil.area !== 'ALL';
+    const fijo = S.perfil && ['SUPERVISOR', 'TECNICO'].includes(S.perfil.rol) && S.perfil.area !== 'ALL';
     cont.classList.toggle('hidden', fijo);
     const items = ['ALL', ...AREAS];
     cont.innerHTML = items.map(a => `<button data-area="${a}" class="area-pill px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer flex items-center gap-1.5 ${S.area === a ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}">${a === 'ALL' ? '' : `<span class="w-2.5 h-2.5 rounded-full punto-${a}"></span>`}${a === 'ALL' ? 'Todas' : a}</button>`).join('');
@@ -1556,8 +1579,9 @@
     const sem = semanaActual();
     const grupos = agrupar(actsVisibles());
     const total = grupos.length;
-    const done = grupos.filter(g => g.avance >= 100).length;
-    const enProc = grupos.filter(g => g.avance > 0 && g.avance < 100).length;
+    const done = grupos.filter(g => g.cerrada).length;
+    const porVal = grupos.filter(g => g.estado === 'POR VALIDAR' || g.estado === 'OBSERVADA').length;
+    const enProc = grupos.filter(g => !g.cerrada && g.avance > 0 && g.estado !== 'POR VALIDAR' && g.estado !== 'OBSERVADA').length;
     const pend = total - done;
     const hhp = grupos.reduce((t, g) => t + g.hhp, 0);
     const hhr = grupos.reduce((t, g) => t + g.hh, 0);
@@ -1566,7 +1590,7 @@
     $('kpi-done').textContent = done;
     $('kpi-done-pct').textContent = `${total ? Math.round(done / total * 100) : 0}% cumplimiento OTs`;
     $('kpi-pending').textContent = pend;
-    $('kpi-inprogress').textContent = `${enProc} en proceso · ${Math.max(0, pend - enProc)} sin iniciar`;
+    $('kpi-inprogress').textContent = `${enProc} en proceso · ${porVal} por validar · ${Math.max(0, pend - enProc - porVal)} sin iniciar`;
     $('kpi-hh-ratio').textContent = `${hhp.toFixed(0)} / ${hhr.toFixed(1)}`;
     $('kpi-hh-pct').textContent = `${hhp ? Math.round(hhr / hhp * 100) : 0}% HH ejecutadas vs prog.`;
   }
@@ -1583,7 +1607,7 @@
     const filas = AREAS.map(ar => {
       const acts = S.acts.filter(a => a.hoja === ar && !a.no_programada);
       const gr = agrupar(S.acts.filter(a => a.hoja === ar));
-      const done = gr.filter(g => g.avance >= 100).length;
+      const done = gr.filter(g => g.cerrada).length;
       const hhp = gr.reduce((t, g) => t + g.hhp, 0), hhr = gr.reduce((t, g) => t + g.hh, 0);
       tTot += gr.length; tDone += done; tHHP += hhp; tHHR += hhr;
       return `<tr><td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-lg text-[11px] font-black area-${ar}">${ar}</span></td><td class="px-2 py-2.5 text-center font-mono">${done}/${gr.length}</td>
@@ -1599,9 +1623,9 @@
 
     // Barras de cumplimiento de OTs
     const grTodos = agrupar(S.acts);
-    const total = grTodos.length, done = grTodos.filter(g => g.avance >= 100).length, enP = grTodos.filter(g => g.avance > 0 && g.avance < 100).length;
+    const total = grTodos.length, done = grTodos.filter(g => g.cerrada).length, enP = grTodos.filter(g => !g.cerrada && g.avance > 0).length;
     const barras = AREAS.map(ar => {
-      const l = grTodos.filter(g => g.hoja === ar); const d = l.filter(g => g.avance >= 100).length; const p = l.filter(g => g.avance > 0 && g.avance < 100).length;
+      const l = grTodos.filter(g => g.hoja === ar); const d = l.filter(g => g.cerrada).length; const p = l.filter(g => !g.cerrada && g.avance > 0).length;
       const dp = l.length ? d / l.length * 100 : 0, pp = l.length ? p / l.length * 100 : 0;
       return `<div class="space-y-1"><div class="flex items-center justify-between text-[11px]"><span class="font-extrabold text-slate-800">${ar} <span class="font-normal text-slate-500">(${d}/${l.length} OTs)</span></span><span class="font-mono font-black text-emerald-700">${Math.round(dp)}%</span></div>
         <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex"><div class="h-full bg-emerald-600" style="width:${dp.toFixed(1)}%"></div><div class="h-full bg-amber-400" style="width:${pp.toFixed(1)}%"></div></div></div>`;
@@ -1713,7 +1737,8 @@
     const st = $('status-filter').value;
     const grupos = agrupar(actsVisibles()).filter(g => {
       if (st === 'NP' && !g.noProgramada) return false;
-      if (st !== 'ALL' && st !== 'NP' && g.estado !== st) return false;
+      if (st === 'POR VALIDAR' && !(g.estado === 'POR VALIDAR' || g.estado === 'OBSERVADA' || g.porValidar.length)) return false;
+      if (st !== 'ALL' && st !== 'NP' && st !== 'POR VALIDAR' && g.estado !== st) return false;
       if (q && !g.texto.includes(q)) return false;
       return true;
     });
@@ -1723,7 +1748,7 @@
     }
     const visibles = grupos.slice(0, S.limiteLista);
     cont.innerHTML = visibles.map(g => {
-      const done = g.avance >= 100;
+      const done = g.cerrada;
       const multi = g.subs.length > 1;
       const subsOk = g.subs.filter(s => s.avance >= 100).length;
       return `<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 borde-${g.hoja} hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1734,7 +1759,9 @@
             ${g.tag ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-100 text-slate-700">${esc(g.tag)}</span>` : ''}
             ${multi ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">${subsOk}/${g.subs.length} Sub-actividades</span>` : ''}
             ${g.noProgramada ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-purple-100 text-purple-800">NO PROGRAMADA</span>' : ''}
-            ${done ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white">EJECUTADO (100%)</span>' : ''}
+            ${g.cerrada ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white">EJECUTADO (100%)</span>' : ''}
+            ${!g.cerrada && g.estado === 'OBSERVADA' ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-orange-500 text-white">OBSERVADA · CORREGIR</span>' : ''}
+            ${!g.cerrada && g.estado !== 'OBSERVADA' && g.porValidar.length ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-violet-600 text-white">POR VALIDAR${g.subs.length > 1 ? ` (${g.porValidar.length})` : ''}</span>` : ''}
           </div>
           <p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">${esc(g.descripcion)}</p>
           ${g.avance < 100 && g.observaciones ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-bold"><span class="uppercase text-[10px] font-black text-amber-700">Obs:</span><span>${esc(g.observaciones)}</span></div>` : ''}
@@ -1785,13 +1812,15 @@
     const sub = g.subs.find(s => s.id === S.modal.subId);
     const sem = semanaActual();
     const puede = puedeReportarArea(g.hoja) && !esLector();
-    const bloqueada = sub.avance >= 100 && !sub.liberada;
+    const bloqueada = sub.avance >= 100 && sub.validada && !sub.liberada;
     const cerrada = sem && sem.cerrada && !esPlanner();
 
     $('modal-ot-badge').textContent = g.ot ? `OT ${g.ot}` : 'SIN OT';
     $('modal-area-badge').textContent = g.hoja;
     $('modal-area-badge').className = `px-2 py-0.5 rounded-lg text-xs font-black area-${g.hoja}`;
-    $('modal-status-badge').textContent = g.avance >= 100 ? 'EJECUTADO (100%)' : g.estado;
+    $('modal-status-badge').textContent = g.cerrada ? 'EJECUTADO (100%)' : g.estado;
+    $('modal-status-badge').className = `px-2 py-0.5 rounded-lg text-[11px] font-bold ${g.cerrada ? 'bg-emerald-500/20 text-emerald-300' : g.estado === 'OBSERVADA' ? 'bg-orange-500 text-white' : g.estado === 'POR VALIDAR' || g.porValidar.length ? 'bg-violet-600 text-white' : 'bg-slate-700 text-slate-100'}`;
+    renderValidacion(g);
     $('modal-ot-title').textContent = g.descripcion;
     $('modal-tag').textContent = g.tag || '-';
     $('modal-progress-text').textContent = `${g.avance}%`;
@@ -1799,7 +1828,7 @@
     if (!refresco || document.activeElement !== $('modal-ot-editable')) $('modal-ot-editable').value = g.ot || '';
     $('modal-ot-editable').disabled = !puede || cerrada;
     $('btn-save-ot').classList.toggle('hidden', !puede || cerrada);
-    $('btn-unlock-ot').classList.toggle('hidden', !(esPlanner() && g.subs.some(s => s.avance >= 100 && !s.liberada)));
+    $('btn-unlock-ot').classList.toggle('hidden', !(esPlanner() && g.subs.some(s => s.avance >= 100 && s.validada && !s.liberada)));
     const puedeBorrarAct = esMaster() || (esPlanner() && sub.no_programada);
     $('btn-delete-act').classList.toggle('hidden', !puedeBorrarAct); $('btn-delete-act').classList.toggle('flex', puedeBorrarAct);
     $('btn-delete-act').querySelector('span').textContent = sub.no_programada ? 'Eliminar no programada' : 'Eliminar actividad';
@@ -1807,15 +1836,15 @@
 
     const panel = $('sub-activities-panel');
     if (multi) {
-      const ok = g.subs.filter(s => s.avance >= 100).length;
+      const ok = g.subs.filter(s => s.avance >= 100 && s.validada).length;
       panel.className = 'bg-indigo-50/70 p-3.5 rounded-2xl border border-indigo-200 space-y-2';
       panel.innerHTML = `<div class="flex items-center justify-between"><h3 class="text-xs font-black uppercase text-indigo-950">Sub-actividades de la OT (${ok}/${g.subs.length} al 100%)</h3><span class="text-[10px] font-bold text-indigo-700">Toca una para reportarla</span></div>
         <div class="space-y-1.5 max-h-48 overflow-y-auto pr-1">${g.subs.map((s, i) => {
-          const sel = s.id === S.modal.subId, d = s.avance >= 100;
+          const sel = s.id === S.modal.subId, d = s.avance >= 100 && s.validada, pv = porValidar(s);
           return `<button type="button" data-sub="${s.id}" class="w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${sel ? 'bg-white border-indigo-600 ring-1 ring-indigo-600' : 'bg-white/80 border-slate-200 hover:bg-white'}">
             <div class="min-w-0 flex-1"><p class="text-xs font-extrabold ${d ? 'text-emerald-800' : 'text-slate-900'} leading-snug">${i + 1}. ${esc(s.descripcion)}</p>
             <p class="text-[10px] font-semibold text-slate-500 mt-0.5">HH Prog: ${fmt1(s.hhp)} · HH Real: ${fmt1(s.hh)}${s.observaciones ? ' · Obs: ' + esc(s.observaciones) : ''}</p></div>
-            <span class="px-2 py-0.5 rounded-lg font-mono text-[11px] font-black shrink-0 ${d ? 'bg-emerald-100 text-emerald-800' : s.avance > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${s.avance}%${d ? ' ✓' : ''}</span></button>`;
+            <span class="px-2 py-0.5 rounded-lg font-mono text-[11px] font-black shrink-0 ${d ? 'bg-emerald-100 text-emerald-800' : pv ? (s.estado === 'OBSERVADA' ? 'bg-orange-100 text-orange-800' : 'bg-violet-100 text-violet-800') : s.avance > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${s.avance}%${d ? ' ✓' : pv ? (s.estado === 'OBSERVADA' ? ' OBS' : ' POR VALIDAR') : ''}</span></button>`;
         }).join('')}</div>`;
     } else { panel.className = 'hidden'; panel.innerHTML = ''; }
 
@@ -1823,7 +1852,7 @@
     let textoAviso = '';
     if (!puede) textoAviso = esLector() ? 'Tu usuario es de solo lectura.' : `Solo puedes ver esta actividad (es de ${g.hoja}).`;
     else if (cerrada) textoAviso = `La ${sem.etiqueta} está cerrada. Solo Planeamiento puede modificarla.`;
-    else if (bloqueada) textoAviso = esPlanner() ? 'Esta actividad está al 100%. Como Planeamiento puedes seguir registrando o usar "Reabrir OT" para que el supervisor pueda reportar.' : 'Esta actividad está al 100% y quedó bloqueada. Si necesitas corregir algo, pide a Planeamiento que la reabra.';
+    else if (bloqueada) textoAviso = esPlanner() ? 'Esta actividad está validada al 100%. Como Planeamiento puedes seguir registrando o usar "Reabrir OT" para que el personal pueda reportar.' : 'Esta actividad está validada al 100% y quedó cerrada. Si necesitas corregir algo, pide a Planeamiento que la reabra.';
     aviso.textContent = textoAviso;
     aviso.className = textoAviso ? `p-3 rounded-2xl text-[13px] font-bold ${bloqueada && puede ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-slate-100 border border-slate-200 text-slate-700'}` : 'hidden';
 
@@ -1843,17 +1872,70 @@
       const lista = sups.length ? sups : S.personal.filter(p => p.cargo === 'SUPERVISOR' && personaCompleta(p));
       const propio = nombreVisible(S.perfil);
       const opciones = [];
-      if (propio && perfilCompleto(S.perfil)) opciones.push(propio);
+      if (propio && perfilCompleto(S.perfil) && !esTecnico()) opciones.push(propio);
       lista.map(nombreVisible).forEach(n => { if (n && !opciones.includes(n)) opciones.push(n); });
       const guardado = localStorage.getItem('sgmc_sup_' + g.hoja);
       const pre = S.perfil.rol === 'SUPERVISOR' && opciones.includes(propio) ? propio : (opciones.includes(guardado) ? guardado : '');
       $('rep-supervisor').innerHTML = `<option value="">— Selecciona —</option>` + opciones.map(n => `<option ${n === pre ? 'selected' : ''}>${esc(n)}</option>`).join('');
+      if (esTecnico()) { const yo = S.personal.find(p => p.dni && p.dni === S.perfil.dni); if (yo) S.tecnicosSel.add(yo.nombre); }
       renderTecnicos(g.hoja);
       renderFotosPendientes();
     }
     recalcHH();
     renderHistorial(g);
     iconos();
+  }
+
+  // Panel de validación (técnico reportó 100%)
+  function renderValidacion(g) {
+    const cont = $('validacion-panel');
+    const pend = g.subs.filter(porValidar);
+    if (!pend.length) { cont.className = 'hidden'; cont.innerHTML = ''; return; }
+    const ultimo = id => [...S.jornadas].reverse().find(j => j.actividad_id === id) || {};
+    const puedeVal = puedeValidarArea(g.hoja) && !esLector() && !(semanaActual() && semanaActual().cerrada && !esPlanner());
+    const obs = pend.filter(x => x.estado === 'OBSERVADA');
+    cont.className = `p-3.5 rounded-2xl border-2 ${obs.length ? 'border-orange-400 bg-orange-50' : 'border-violet-400 bg-violet-50'} space-y-2.5`;
+    cont.innerHTML = `<div class="flex items-center gap-2"><i data-lucide="${obs.length ? 'alert-circle' : 'shield-check'}" class="w-5 h-5 ${obs.length ? 'text-orange-600' : 'text-violet-700'}"></i>
+      <h3 class="text-sm font-black ${obs.length ? 'text-orange-900' : 'text-violet-900'}">${obs.length ? 'OT observada: debe corregirse' : 'Pendiente de validación del supervisor'}</h3></div>
+      <ul class="space-y-1.5 text-[13px]">${pend.map(x => { const j = ultimo(x.id); return `<li class="bg-white/70 rounded-xl p-2.5"><p class="font-bold text-slate-900">${g.subs.length > 1 ? esc(x.descripcion.slice(0, 90)) + ' · ' : ''}100% reportado por ${esc(j.creado_por_nombre || '—')}${j.fecha ? ' el ' + fechaCorta(j.fecha) : ''}</p>
+        ${x.estado === 'OBSERVADA' && x.obs_validacion ? `<p class="text-orange-800 font-bold mt-1">Observación: ${esc(x.obs_validacion)}</p>` : ''}</li>`; }).join('')}</ul>
+      ${puedeVal ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button type="button" data-act="validar-ot" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer">Validar y cerrar OT</button>
+        <button type="button" data-act="devolver-ot" class="py-3 rounded-xl bg-white border-2 border-orange-400 text-orange-800 text-sm font-extrabold cursor-pointer">Devolver con observación</button></div>`
+        : `<p class="text-xs font-bold text-slate-600">${obs.length ? 'Corrige lo indicado y registra una nueva jornada para enviarla otra vez a validación.' : 'El supervisor de ' + g.hoja + ' o Planeamiento deben validarla para cerrar la OT.'}</p>`}`;
+    iconos();
+  }
+
+  async function validarOT(aprobar) {
+    const g = grupoPorKey(S.modal.key); if (!g) return;
+    const pend = g.subs.filter(porValidar);
+    if (!pend.length) return;
+    let obs = '';
+    if (aprobar) {
+      if (!(await confirmar('Validar y cerrar OT', `Se validará${pend.length > 1 ? 'n ' + pend.length + ' sub-actividades' : ''} al 100% y la OT quedará cerrada. ¿Confirmas que el trabajo está conforme?`, 'Validar y cerrar'))) return;
+    } else {
+      obs = await pedirTexto('Devolver con observación', 'Indica qué debe corregir o completar el técnico:');
+      if (obs === null) return;
+      if (!obs.trim()) return mostrarFaltantes([['', 'La observación para devolver la OT']]);
+    }
+    try {
+      for (const x of pend) {
+        const { error } = await sb.rpc('validar_actividad', { p_id: x.id, p_aprobar: aprobar, p_obs: obs });
+        if (error) throw error;
+      }
+      toast(aprobar ? 'OT validada y cerrada.' : 'OT devuelta con observación.', 'success');
+      await recargarSemana(true);
+    } catch (err) { toast(mensajeError(err), 'error'); }
+  }
+
+  function pedirTexto(titulo, mensaje) {
+    return new Promise(res => {
+      $('texto-title').textContent = titulo; $('texto-message').textContent = mensaje; $('texto-input').value = '';
+      abrir('texto-modal'); setTimeout(() => $('texto-input').focus(), 50);
+      const fin = v => { cerrar('texto-modal'); $('texto-ok').onclick = null; $('texto-cancel').onclick = null; res(v); };
+      $('texto-ok').onclick = () => fin($('texto-input').value);
+      $('texto-cancel').onclick = () => fin(null);
+    });
   }
 
   function renderTecnicos(hoja) {
@@ -1984,7 +2066,7 @@
       await Cola.guardar(item);
       await enviarJornada(item);
       await Cola.borrar(item.id);
-      toast(avance >= 100 ? 'Reporte guardado. Actividad al 100% y bloqueada.' : 'Reporte diario guardado.', 'success');
+      toast(avance >= 100 ? (esTecnico() ? 'Reporte guardado al 100%. Quedó POR VALIDAR: el supervisor debe validarlo para cerrar la OT.' : 'Reporte guardado. Actividad al 100%, validada y cerrada.') : 'Reporte diario guardado.', 'success', 6000);
       limpiarFormulario();
       await recargarSemana(true);
     } catch (err) {
@@ -2118,7 +2200,7 @@
   async function reabrirOT() {
     const g = grupoPorKey(S.modal.key); if (!g) return;
     try {
-      for (const s of g.subs.filter(x => x.avance >= 100 && !x.liberada)) {
+      for (const s of g.subs.filter(x => x.avance >= 100 && x.validada && !x.liberada)) {
         const { error } = await sb.rpc('liberar_actividad', { p_id: s.id, p_liberar: true });
         if (error) throw error;
       }
@@ -2163,7 +2245,7 @@
     const sem = semanaActual();
     if (sem.cerrada && !esPlanner()) return toast('La semana está cerrada.', 'warn');
     const sel = $('unp-area');
-    const fijo = S.perfil.rol === 'SUPERVISOR' && S.perfil.area !== 'ALL';
+    const fijo = ['SUPERVISOR', 'TECNICO'].includes(S.perfil.rol) && S.perfil.area !== 'ALL';
     if (fijo) sel.value = S.perfil.area; else if (S.area !== 'ALL') sel.value = S.area;
     sel.disabled = fijo;
     abrir('unplanned-modal');
@@ -2314,7 +2396,14 @@
     return { ...res, nombre: `${base}_avance.xlsx` };
   }
 
+  async function avisarPorValidar() {
+    const n = S.acts.filter(porValidar).length;
+    if (!n) return true;
+    return confirmar('Hay OT por validar', `${n} actividad(es) están al 100% pero aún POR VALIDAR por el supervisor. En el Excel saldrán con el avance reportado (100%). ¿Exportar igual?`, 'Exportar igual');
+  }
+
   async function exportarExcel() {
+    if (!(await avisarPorValidar())) return;
     try {
       const r = await generarExcel();
       descargarBlob(new Blob([r.datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), r.nombre);
@@ -2330,6 +2419,7 @@
   }
 
   async function exportarZip() {
+    if (!(await avisarPorValidar())) return;
     try {
       const r = await generarExcel();
       const sem = semanaActual();
@@ -2402,17 +2492,35 @@
     const grid = $('weeks-history-grid');
     grid.innerHTML = '<p class="text-xs text-slate-400">Cargando…</p>';
     try {
-      const { data, error } = await sb.from('resumen_semanas').select('*').order('numero', { ascending: false });
+      const [{ data, error }, { data: areas, error: e2 }] = await Promise.all([
+        sb.from('resumen_semanas').select('*').order('numero', { ascending: false }),
+        sb.from('resumen_semanas_area').select('*')
+      ]);
       if (error) throw error;
-      grid.innerHTML = data.length ? data.map(w => `<div class="p-3.5 rounded-2xl border ${w.id === S.semanaId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-2.5">
-        <div class="flex items-start justify-between gap-2"><div><h4 class="text-sm font-black text-slate-900">${esc(w.etiqueta)} (${esc(w.id)}) ${w.cerrada ? '<span class="text-[10px] text-rose-600">CERRADA</span>' : ''}</h4>
-        <p class="text-[11px] text-slate-500 truncate max-w-[220px]">${esc(w.programa || '')}</p></div>
-        ${esMaster() ? `<button type="button" data-eliminar-semana="${esc(w.id)}" title="Eliminar semana" class="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div>
+      if (e2) throw e2;
+      const colorPct = v => v >= 90 ? 'text-emerald-700' : v >= 75 ? 'text-amber-600' : 'text-rose-600';
+      grid.innerHTML = data.length ? data.map(w => {
+        const ar = AREAS.map(a => (areas || []).find(x => x.semana_id === w.id && x.hoja === a) || { hoja: a, programadas: 0, ejecutadas: 0, pct: null });
+        const tp = ar.reduce((t, x) => t + x.programadas, 0), te = ar.reduce((t, x) => t + x.ejecutadas, 0);
+        const global = tp ? Math.round(te / tp * 1000) / 10 : 0;
+        return `<div class="p-3.5 rounded-2xl border ${w.id === S.semanaId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-3">
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><h4 class="text-sm font-black text-slate-900">${esc(w.etiqueta)} (${esc(w.id)}) ${w.cerrada ? '<span class="text-[10px] text-rose-600">CERRADA</span>' : ''}</h4>
+        <p class="text-[11px] text-slate-500 truncate">${esc(w.programa || '')}</p></div>
+        ${esMaster() ? `<button type="button" data-eliminar-semana="${esc(w.id)}" title="Eliminar semana" class="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div>
+        <div class="flex items-end justify-between gap-2 bg-slate-900 text-white rounded-xl px-3 py-2.5">
+          <div><p class="text-[10px] font-bold uppercase text-slate-400">Cumplimiento OT programadas</p><p class="text-[11px] text-slate-300">${te} de ${tp} OT ejecutadas</p></div>
+          <p class="text-2xl font-black font-mono ${global >= 90 ? 'text-emerald-400' : global >= 75 ? 'text-amber-300' : 'text-rose-400'}">${global}%</p>
+        </div>
+        <div class="space-y-1.5">${ar.map(x => `<div>
+          <div class="flex items-center justify-between text-[11px]"><span class="flex items-center gap-1.5 font-extrabold text-slate-800"><span class="w-2.5 h-2.5 rounded-full punto-${x.hoja}"></span>${x.hoja} <span class="font-semibold text-slate-400">${x.ejecutadas}/${x.programadas}</span></span>
+          <span class="font-mono font-black ${x.pct == null ? 'text-slate-400' : colorPct(+x.pct)}">${x.pct == null ? '—' : (+x.pct) + '%'}</span></div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full punto-${x.hoja}" style="width:${x.pct == null ? 0 : Math.min(100, +x.pct)}%"></div></div></div>`).join('')}</div>
         <div class="grid grid-cols-3 gap-1 text-center bg-slate-100 rounded-xl p-2 text-[11px]">
-          <div><span class="block text-slate-400 font-bold">Activ.</span><strong class="font-mono">${w.ejecutadas}/${w.actividades}</strong></div>
+          <div><span class="block text-slate-400 font-bold">Activ.</span><strong class="font-mono">${w.ejecutadas}/${w.actividades}</strong>${w.por_validar ? `<span class="block text-[10px] text-violet-700 font-bold">${w.por_validar} por validar</span>` : ''}</div>
           <div><span class="block text-slate-400 font-bold">HH Prog</span><strong class="font-mono text-blue-700">${(+w.hhp).toFixed(0)}</strong></div>
           <div><span class="block text-slate-400 font-bold">HH Real</span><strong class="font-mono text-emerald-700">${(+w.hh).toFixed(1)}</strong></div></div>
-        <button type="button" data-abrir-semana="${esc(w.id)}" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Abrir</button></div>`).join('')
+        <button type="button" data-abrir-semana="${esc(w.id)}" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Abrir</button></div>`;
+      }).join('')
         : '<p class="text-xs text-slate-500">Aún no hay semanas cargadas.</p>';
       iconos();
     } catch (err) { grid.innerHTML = `<p class="text-xs text-rose-600">${esc(mensajeError(err))}</p>`; }
@@ -2668,8 +2776,8 @@
           <p class="text-[11px] text-slate-500">${ok ? `${esc(u.puesto)} · ${esc(u.apellidos)}, ${esc(u.nombres)} · DNI ${esc(u.dni)}` : '<span class="text-rose-700 font-extrabold">Faltan nombres, apellidos, DNI o puesto</span>'}</p>
           <p class="font-mono text-[11px] text-slate-500">usuario: <strong>${esc(u.usuario)}</strong></p>
         </div>
-        <select data-ucampo="rol" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['SUPERVISOR', 'PLANNER', 'LECTOR', 'MASTER'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${ROL_NOMBRE[r]}</option>`).join('')}</select>
-        <select data-ucampo="area" ${u.rol !== 'SUPERVISOR' ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['ALL', ...AREAS].map(a => `<option value="${a}" ${u.area === a ? 'selected' : ''}>${a === 'ALL' ? 'Todas' : a}</option>`).join('')}</select>
+        <select data-ucampo="rol" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['SUPERVISOR', 'TECNICO', 'PLANNER', 'LECTOR', 'MASTER'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${ROL_NOMBRE[r]}</option>`).join('')}</select>
+        <select data-ucampo="area" ${!['SUPERVISOR', 'TECNICO'].includes(u.rol) ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['ALL', ...AREAS].map(a => `<option value="${a}" ${u.area === a ? 'selected' : ''}>${a === 'ALL' ? 'Todas' : a}</option>`).join('')}</select>
         <label class="flex items-center gap-1 font-bold"><input type="checkbox" data-ucampo="activo" ${u.activo ? 'checked' : ''} class="w-4 h-4 rounded" /> Activo</label>
         <button type="button" data-udatos="${u.user_id}" class="px-2.5 py-1.5 rounded-lg ${ok ? 'bg-slate-100 text-slate-800' : 'bg-rose-600 text-white'} font-extrabold cursor-pointer">Editar datos</button>
         <button type="button" data-uclave="${u.user_id}" data-unombre="${esc(nombreVisible(u))}" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Nueva clave</button>
@@ -2686,7 +2794,7 @@
     if (u && !perfilCompleto(u)) { toast('Primero completa nombres, apellidos, DNI y puesto de este usuario ("Editar datos").', 'warn', 5000); renderUsuarios(); return; }
     const val = campo === 'activo' ? el.checked : el.value.trim();
     const cambios = { [campo]: val };
-    if (campo === 'rol') cambios.area = val === 'SUPERVISOR' ? (box.querySelector('[data-ucampo="area"]').value === 'ALL' ? 'ELEC' : box.querySelector('[data-ucampo="area"]').value) : 'ALL';
+    if (campo === 'rol') cambios.area = ['SUPERVISOR', 'TECNICO'].includes(val) ? (box.querySelector('[data-ucampo="area"]').value === 'ALL' ? 'ELEC' : box.querySelector('[data-ucampo="area"]').value) : 'ALL';
     try {
       const { error } = await sb.from('perfiles').update(cambios).eq('user_id', uid);
       if (error) throw error;
@@ -2714,13 +2822,14 @@
     if (!d.apellidos) faltan.push(['nu-apellidos', 'Apellidos']);
     if (!dniValido(d.dni)) faltan.push(['nu-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
     if (!d.puesto) faltan.push(['nu-puesto', 'Puesto de trabajo']);
+    if (d.rol === 'TECNICO' && d.area === 'ALL') faltan.push(['nu-area', 'Área del técnico (ELEC, INST, AAC o PG)']);
     if (!/^[a-z0-9._-]{3,40}$/.test(d.usuario)) faltan.push(['nu-usuario', 'Usuario (3 a 40 caracteres: letras, números, punto o guion)']);
     if (d.clave.length < 6) faltan.push(['nu-clave', 'Contraseña inicial (mínimo 6 caracteres)']);
     if (faltan.length) return mostrarFaltantes(faltan);
     try {
       const { error } = await sb.rpc('crear_usuario', {
         p_usuario: d.usuario, p_clave: d.clave, p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni, p_puesto: d.puesto,
-        p_rol: d.rol, p_area: d.rol === 'SUPERVISOR' ? d.area : 'ALL'
+        p_rol: d.rol, p_area: ['SUPERVISOR', 'TECNICO'].includes(d.rol) ? d.area : 'ALL'
       });
       if (error) throw error;
       toast(`Usuario "${d.usuario}" creado. Entrégale su usuario y contraseña.`, 'success', 6000);
@@ -2906,6 +3015,8 @@
       doc.text(`Fin real: ${fFin ? fechaCorta(fFin) + ' ' + (sFin.hora_fin || '') : 'Pendiente'}`, M + 62, y + 12.5);
       doc.text(`Q. Téc: ${Math.max(0, ...g.subs.map(s => s.qtec || 0))}   HH reales: ${fmt1(g.hh)}`, W - M - 4, y + 12.5, { align: 'right' });
       doc.setFont('helvetica', 'normal'); doc.text(execL, M + 4, y + 18.5);
+      const valTxt = g.cerrada ? `Validado por: ${[...new Set(g.subs.map(s2 => s2.validada_por).filter(Boolean))].join(', ')}` : g.porValidar.length ? 'Estado: POR VALIDAR por el supervisor' : '';
+      if (valTxt) { doc.setFont('helvetica', 'bold'); g.cerrada ? doc.setTextColor(4, 120, 87) : doc.setTextColor(109, 40, 217); doc.text(valTxt, W - M - 4, y + 6, { align: 'right' }); doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42); }
       if (obsL.length) { doc.setTextColor(180, 83, 9); doc.text(obsL, M + 4, y + 18.5 + execL.length * 4); }
       y += h2 + 5;
 
@@ -2999,7 +3110,7 @@
     $('daily-report-form').addEventListener('submit', guardarReporte);
     $('new-user-form').addEventListener('submit', crearUsuario);
     $('password-form').addEventListener('submit', guardarClave);
-    $('nu-rol').addEventListener('change', e => { $('nu-area').disabled = e.target.value !== 'SUPERVISOR'; });
+    $('nu-rol').addEventListener('change', e => { $('nu-area').disabled = !['SUPERVISOR', 'TECNICO'].includes(e.target.value); if (e.target.value === 'TECNICO' && $('nu-area').value === 'ALL') $('nu-area').value = 'ELEC'; });
     $('rep-photos').addEventListener('change', agregarFotos);
     ['rep-start-time', 'rep-end-time', 'rep-hh-input'].forEach(id => $(id).addEventListener('input', recalcHH));
     $('rep-hh-manual').addEventListener('change', e => { $('rep-hh-input').classList.toggle('hidden', !e.target.checked); if (e.target.checked) $('rep-hh-input').value = recalcHH().hh || ''; recalcHH(); });
@@ -3063,6 +3174,8 @@
         case 'pdf-modal': return generarPdf(S.modal.key);
         case 'guardar-ot': return guardarOT();
         case 'reabrir-ot': return reabrirOT();
+        case 'validar-ot': return validarOT(true);
+        case 'devolver-ot': return validarOT(false);
         case 'eliminar-actividad': return eliminarActividad();
         case 'descargar-pdf': if (S.pdf) { S.pdf.doc.save(S.pdf.nombre); toast('PDF descargado.', 'success'); } return;
         case 'cerrar-pdf': cerrar('pdf-preview-modal'); $('pdf-preview-frame').src = 'about:blank'; return;
