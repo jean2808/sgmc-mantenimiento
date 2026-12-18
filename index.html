@@ -38,6 +38,16 @@
     .tec-item.sel { background:#eff6ff; color:#1e3a8a; }
     .falta, .campo .falta { border-color:#e11d48 !important; box-shadow:0 0 0 3px rgba(225,29,72,.15) !important; }
     .falta-txt { color:#e11d48 !important; }
+    /* Colores por disciplina: ELEC verde, INST amarillo, HVAC azul, PG rojo */
+    .area-ELEC { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+    .area-INST { background:#fef9c3; color:#854d0e; border:1px solid #fde047; }
+    .area-AAC  { background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; }
+    .area-PG   { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+    .borde-ELEC { border-left:6px solid #16a34a !important; }
+    .borde-INST { border-left:6px solid #eab308 !important; }
+    .borde-AAC  { border-left:6px solid #2563eb !important; }
+    .borde-PG   { border-left:6px solid #dc2626 !important; }
+    .punto-ELEC { background:#16a34a; } .punto-INST { background:#eab308; } .punto-AAC { background:#2563eb; } .punto-PG { background:#dc2626; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -181,7 +191,7 @@
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button data-tab="summary" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Resumen &amp; Curva S</button>
             <button data-tab="backlog" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Backlog</button>
-            <button data-tab="personnel" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Personal</button>
+            <button id="tab-personal" data-tab="personnel" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Personal</button>
             <button data-tab="history" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Historial Semanas</button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -198,7 +208,7 @@
             <button type="button" data-act="cerrar-semana" id="btn-cerrar-semana" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="lock" class="w-4 h-4"></i><span>Cerrar Semana</span>
             </button>
-            <button type="button" data-act="eliminar-semana" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+            <button type="button" id="btn-eliminar-semana" data-act="eliminar-semana" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="trash-2" class="w-4 h-4"></i><span>Eliminar Semana</span>
             </button>
           </div>
@@ -498,7 +508,7 @@
           <input id="import-week-num-input" type="number" min="1" max="53" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-black focus:outline-none focus:border-slate-900" />
         </div>
         <div id="import-replace-warning" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
-          Esta semana ya existe. Si continúas se reemplazará y se borrarán los reportes y fotos registrados en ella.
+          <span id="import-replace-texto">Esta semana ya existe. Si continúas se reemplazará y se borrarán los reportes y fotos registrados en ella.</span>
           <label class="flex items-center gap-1.5 mt-2"><input id="import-replace-ok" type="checkbox" class="rounded" /> Entiendo, reemplazar la semana</label>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -560,10 +570,11 @@
           <div class="campo"><label for="nu-nombres">Nombres</label><input id="nu-nombres" required placeholder="Ej. Jean Carlos" /></div>
           <div class="campo"><label for="nu-apellidos">Apellidos</label><input id="nu-apellidos" required placeholder="Ej. Hostia Ramos" /></div>
           <div class="campo"><label for="nu-dni">DNI</label><input id="nu-dni" required inputmode="numeric" pattern="[0-9]{8,12}" maxlength="12" placeholder="8 dígitos" /></div>
+          <div class="campo"><label for="nu-puesto">Puesto de trabajo</label><select id="nu-puesto" class="sel-puesto"></select></div>
           <div class="campo"><label for="nu-usuario">Usuario para ingresar</label><input id="nu-usuario" required autocapitalize="none" spellcheck="false" placeholder="se sugiere solo" class="font-mono" /></div>
           <div class="campo"><label for="nu-clave">Contraseña inicial</label><input id="nu-clave" required minlength="6" placeholder="mínimo 6 caracteres" class="font-mono" /></div>
           <div class="grid grid-cols-2 gap-2">
-            <div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol"><option value="SUPERVISOR">Supervisor</option><option value="PLANNER">Planeamiento</option><option value="LECTOR">Solo lectura</option></select></div>
+            <div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol"><option value="SUPERVISOR">Supervisor</option><option value="PLANNER">Asistente de Planeamiento</option><option value="LECTOR">Solo lectura</option><option value="MASTER">Master</option></select></div>
             <div class="campo"><label for="nu-area">Área</label><select id="nu-area"><option value="ELEC">ELEC</option><option value="INST">INST</option><option value="AAC">AAC</option><option value="PG">PG</option><option value="ALL">Todas</option></select></div>
           </div>
           <button type="submit" class="sm:col-span-2 py-3 rounded-xl bg-slate-900 text-white font-extrabold cursor-pointer">Crear usuario</button>
@@ -597,11 +608,12 @@
         <button type="button" id="datos-cerrar" data-close="datos-modal" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="datos-form" novalidate class="p-4 space-y-3">
-        <p id="datos-ayuda" class="text-xs text-slate-600">Para usar el sistema necesitamos tus nombres, apellidos y DNI. Tu nombre aparecerá como primer nombre y primer apellido (ej. JEAN HOSTIA).</p>
+        <p id="datos-ayuda" class="text-xs text-slate-600">Para usar el sistema necesitamos tus nombres, apellidos, DNI y puesto de trabajo. Tu nombre aparecerá como primer nombre y primer apellido (ej. JEAN HOSTIA).</p>
         <input type="hidden" id="datos-uid" />
         <div class="campo"><label for="datos-nombres">Nombres</label><input id="datos-nombres" required /></div>
         <div class="campo"><label for="datos-apellidos">Apellidos</label><input id="datos-apellidos" required /></div>
         <div class="campo"><label for="datos-dni">DNI</label><input id="datos-dni" required inputmode="numeric" pattern="[0-9]{8,12}" maxlength="12" placeholder="8 dígitos" /></div>
+        <div class="campo"><label for="datos-puesto">Puesto de trabajo</label><select id="datos-puesto" class="sel-puesto"></select></div>
         <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-extrabold cursor-pointer">Guardar datos</button>
       </form>
     </div>
@@ -620,7 +632,7 @@
         <div class="campo"><label for="pf-nombres">Nombres *</label><input id="pf-nombres" required placeholder="Ej. Felix Elvis" /></div>
         <div class="campo"><label for="pf-dni">DNI *</label><input id="pf-dni" required inputmode="numeric" pattern="[0-9]{8,12}" maxlength="12" placeholder="8 dígitos" /></div>
         <div class="campo"><label for="pf-corto">Nombre corto (col. R)</label><input id="pf-corto" placeholder="Ej. ARANA" /></div>
-        <div class="campo sm:col-span-2"><label for="pf-puesto">Puesto</label><input id="pf-puesto" placeholder="Ej. Técnico electricista" /></div>
+        <div class="campo sm:col-span-2"><label for="pf-puesto">Puesto *</label><select id="pf-puesto" class="sel-puesto"></select></div>
         <div class="campo"><label for="pf-area">Especialidad</label><select id="pf-area"><option>ELEC</option><option>INST</option><option>AAC</option><option>PG</option></select></div>
         <div class="campo"><label for="pf-cargo">Cargo</label><select id="pf-cargo"><option value="TECNICO">Técnico</option><option value="SUPERVISOR">Supervisor</option></select></div>
         <button type="submit" class="sm:col-span-2 py-3 rounded-xl bg-slate-900 text-white text-sm font-extrabold cursor-pointer">Guardar trabajador</button>
@@ -1120,6 +1132,13 @@
   const DOMINIO_USUARIOS = 'sgmc.local';
   const AREAS = ['ELEC', 'INST', 'AAC', 'PG'];
   const AREA_NOMBRE = { ELEC: 'Eléctrico', INST: 'Instrumentación', AAC: 'HVAC / AAC', PG: 'Puente Grúa' };
+  const AREA_RGB = { ELEC: [22, 163, 74], INST: [202, 138, 4], AAC: [37, 99, 235], PG: [220, 38, 38] };
+  const ROL_NOMBRE = { MASTER: 'Master', PLANNER: 'Asistente de Planeamiento', SUPERVISOR: 'Supervisor', LECTOR: 'Solo lectura' };
+  // Puestos de trabajo (escritura única, sin errores)
+  const PUESTOS = ['Residente', 'Ingeniero de Planeamiento', 'Asistente de Planeamiento',
+    'Supervisor Electricista', 'Supervisor Instrumentista', 'Supervisor HVAC', 'Supervisor de Puente Grúa', 'Supervisor Predictivo', 'Supervisor SSOMA',
+    'Técnico Electricista', 'Técnico Instrumentista', 'Técnico HVAC', 'Técnico de Puente Grúa', 'Técnico Predictivo',
+    'Operador de Sala', 'Facilidades', 'Soldador 3G y 4G'];
   const MAX_FOTOS = 10;
   const PAGINA_LISTA = 150;
 
@@ -1157,9 +1176,10 @@
   const pad = n => String(n).padStart(2, '0');
   const hoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const fechaCorta = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || ''); };
-  const esPlanner = () => S.perfil && S.perfil.rol === 'PLANNER';
+  const esMaster = () => S.perfil && S.perfil.rol === 'MASTER';
+  const esPlanner = () => S.perfil && (S.perfil.rol === 'MASTER' || S.perfil.rol === 'PLANNER');
   const esLector = () => S.perfil && S.perfil.rol === 'LECTOR';
-  const puedeReportarArea = a => S.perfil && (S.perfil.rol === 'PLANNER' || (S.perfil.rol === 'SUPERVISOR' && (S.perfil.area === 'ALL' || S.perfil.area === a)));
+  const puedeReportarArea = a => S.perfil && (esPlanner() || (S.perfil.rol === 'SUPERVISOR' && (S.perfil.area === 'ALL' || S.perfil.area === a)));
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); }));
   const semanaActual = () => S.semanas.find(s => s.id === S.semanaId) || null;
   const iconos = () => { try { window.lucide && lucide.createIcons(); } catch (e) {} };
@@ -1366,11 +1386,14 @@
       throw new Error('Perfil inactivo');
     }
     S.perfil = perfil;
-    $('role-badge').textContent = perfil.rol === 'PLANNER' ? 'PLANEAMIENTO' : perfil.rol === 'LECTOR' ? 'LECTURA' : `SUP · ${perfil.area === 'ALL' ? 'TODAS' : perfil.area}`;
+    $('role-badge').textContent = perfil.rol === 'MASTER' ? 'MASTER' : perfil.rol === 'PLANNER' ? 'ASISTENTE PLAN.' : perfil.rol === 'LECTOR' ? 'LECTURA' : `SUP · ${perfil.area === 'ALL' ? 'TODAS' : perfil.area}`;
     $('header-subtitle').textContent = `${nombreVisible(perfil) || perfil.usuario} · Planta Beneficio Nueva`;
     $('planner-panel').classList.toggle('hidden', !esPlanner());
-    $('btn-manage-users').classList.toggle('hidden', !esPlanner());
-    $('btn-manage-users').classList.toggle('flex', esPlanner());
+    $('btn-manage-users').classList.toggle('hidden', !esMaster());
+    $('btn-manage-users').classList.toggle('flex', esMaster());
+    $('tab-personal').classList.toggle('hidden', !esMaster());
+    $('btn-eliminar-semana').classList.toggle('hidden', !esMaster());
+    document.querySelectorAll('.sel-puesto').forEach(sel => llenarPuestos(sel, ''));
     $('btn-nueva-np').classList.toggle('hidden', esLector());
     S.area = perfil.rol === 'SUPERVISOR' && perfil.area !== 'ALL' ? perfil.area : 'ALL';
     renderPildorasArea();
@@ -1512,14 +1535,17 @@
     const fijo = S.perfil && S.perfil.rol === 'SUPERVISOR' && S.perfil.area !== 'ALL';
     cont.classList.toggle('hidden', fijo);
     const items = ['ALL', ...AREAS];
-    cont.innerHTML = items.map(a => `<button data-area="${a}" class="area-pill px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${S.area === a ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}">${a === 'ALL' ? 'Todas' : a}</button>`).join('');
+    cont.innerHTML = items.map(a => `<button data-area="${a}" class="area-pill px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer flex items-center gap-1.5 ${S.area === a ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}">${a === 'ALL' ? '' : `<span class="w-2.5 h-2.5 rounded-full punto-${a}"></span>`}${a === 'ALL' ? 'Todas' : a}</button>`).join('');
   }
 
   function renderTodo() {
     const sem = semanaActual();
     $('week-closed-badge').classList.toggle('hidden', !(sem && sem.cerrada));
     const btnC = $('btn-cerrar-semana');
-    if (btnC) btnC.querySelector('span').textContent = sem && sem.cerrada ? 'Reabrir Semana' : 'Cerrar Semana';
+    if (btnC) {
+      btnC.querySelector('span').textContent = sem && sem.cerrada ? 'Reabrir Semana' : 'Cerrar Semana';
+      btnC.classList.toggle('hidden', !sem || (sem.cerrada && !esMaster()));
+    }
     renderKpis();
     if (esPlanner()) { renderResumen(); renderBacklog(); }
     renderLista();
@@ -1560,7 +1586,7 @@
       const done = gr.filter(g => g.avance >= 100).length;
       const hhp = gr.reduce((t, g) => t + g.hhp, 0), hhr = gr.reduce((t, g) => t + g.hh, 0);
       tTot += gr.length; tDone += done; tHHP += hhp; tHHR += hhr;
-      return `<tr><td class="px-3 py-2.5 font-black text-slate-900">${ar}</td><td class="px-2 py-2.5 text-center font-mono">${done}/${gr.length}</td>
+      return `<tr><td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-lg text-[11px] font-black area-${ar}">${ar}</span></td><td class="px-2 py-2.5 text-center font-mono">${done}/${gr.length}</td>
         <td class="px-2 py-2.5 text-right font-mono text-blue-700">${fmt1(hhp)}</td><td class="px-2 py-2.5 text-right font-mono text-emerald-700">${fmt1(hhr)}</td>
         <td class="px-2 py-2.5 text-right font-mono">${avancePonderado(acts)}%</td>
         <td class="px-3 py-2.5 text-right font-mono font-black">${hhp ? Math.round(hhr / hhp * 100) : 0}%</td></tr>`;
@@ -1666,7 +1692,7 @@
   function renderBacklog() {
     const pend = S.acts.filter(a => a.avance < 100).sort((a, b) => AREAS.indexOf(a.hoja) - AREAS.indexOf(b.hoja) || a.orden - b.orden);
     $('backlog-body').innerHTML = pend.length ? pend.map(a => `<tr class="hover:bg-slate-50">
-      <td class="px-3 py-2 font-black">${a.hoja}</td><td class="px-3 py-2 font-mono">${esc(a.ot || '—')}</td>
+      <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-lg text-[10px] font-black area-${a.hoja}">${a.hoja}</span></td><td class="px-3 py-2 font-mono">${esc(a.ot || '—')}</td>
       <td class="px-3 py-2 min-w-[240px]">${esc(a.descripcion)}${a.no_programada ? ' <span class="text-purple-700 font-bold">(NP)</span>' : ''}</td>
       <td class="px-2 py-2 text-right font-mono font-black ${a.avance > 0 ? 'text-amber-700' : 'text-slate-500'}">${a.avance}%</td>
       <td class="px-2 py-2 text-right font-mono">${fmt1(a.hhp)} / ${fmt1(a.hh)}</td>
@@ -1700,10 +1726,10 @@
       const done = g.avance >= 100;
       const multi = g.subs.length > 1;
       const subsOk = g.subs.filter(s => s.avance >= 100).length;
-      return `<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      return `<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 borde-${g.hoja} hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="space-y-1 min-w-0 flex-1">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-emerald-50 text-emerald-800 border border-emerald-200">${g.hoja}</span>
+            <span class="px-2 py-0.5 rounded-lg text-[10px] font-black area-${g.hoja}">${g.hoja}</span>
             <span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-black ${g.ot ? 'bg-slate-900 text-white' : 'bg-amber-100 text-amber-900'}">${g.ot ? 'OT ' + esc(g.ot) : 'SIN OT'}</span>
             ${g.tag ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-100 text-slate-700">${esc(g.tag)}</span>` : ''}
             ${multi ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">${subsOk}/${g.subs.length} Sub-actividades</span>` : ''}
@@ -1764,6 +1790,7 @@
 
     $('modal-ot-badge').textContent = g.ot ? `OT ${g.ot}` : 'SIN OT';
     $('modal-area-badge').textContent = g.hoja;
+    $('modal-area-badge').className = `px-2 py-0.5 rounded-lg text-xs font-black area-${g.hoja}`;
     $('modal-status-badge').textContent = g.avance >= 100 ? 'EJECUTADO (100%)' : g.estado;
     $('modal-ot-title').textContent = g.descripcion;
     $('modal-tag').textContent = g.tag || '-';
@@ -1773,7 +1800,9 @@
     $('modal-ot-editable').disabled = !puede || cerrada;
     $('btn-save-ot').classList.toggle('hidden', !puede || cerrada);
     $('btn-unlock-ot').classList.toggle('hidden', !(esPlanner() && g.subs.some(s => s.avance >= 100 && !s.liberada)));
-    $('btn-delete-act').classList.toggle('hidden', !esPlanner()); $('btn-delete-act').classList.toggle('flex', esPlanner());
+    const puedeBorrarAct = esMaster() || (esPlanner() && sub.no_programada);
+    $('btn-delete-act').classList.toggle('hidden', !puedeBorrarAct); $('btn-delete-act').classList.toggle('flex', puedeBorrarAct);
+    $('btn-delete-act').querySelector('span').textContent = sub.no_programada ? 'Eliminar no programada' : 'Eliminar actividad';
     $('modal-ot-title').classList.add('titulo-corto');
 
     const panel = $('sub-activities-panel');
@@ -1991,6 +2020,56 @@
     return paths.map(p => (S.urlsFirmadas.get(p) || {}).url || '');
   }
 
+  // Agregar/eliminar fotos: Planeamiento, o quien registró la jornada (semana abierta)
+  function puedeFotos(j) {
+    if (esPlanner()) return true;
+    if (!S.perfil || esLector() || j.importada) return false;
+    const sem = semanaActual();
+    const a = S.acts.find(x => x.id === j.actividad_id);
+    return j.creado_por === S.perfil.user_id && !(sem && sem.cerrada) && !!a && puedeReportarArea(a.hoja);
+  }
+
+  async function borrarFoto(id) {
+    const f = S.fotos.find(x => x.id === id); if (!f) return;
+    if (!(await confirmar('Eliminar foto', '¿Eliminar esta foto de la jornada? No se puede deshacer.', 'Eliminar foto'))) return;
+    try {
+      const { error: eSt } = await sb.storage.from('evidencias').remove([f.path]);
+      if (eSt) throw eSt;
+      const { data: borr, error } = await sb.from('fotos').delete().eq('id', id).select('id');
+      if (error) throw error;
+      if (!borr || !borr.length) throw new Error('No tienes permiso para eliminar esta foto.');
+      toast('Foto eliminada.', 'success');
+      await recargarSemana(true);
+    } catch (err) { toast(mensajeError(err), 'error'); }
+  }
+
+  async function agregarFotosJornada(input) {
+    const jid = input.dataset.agregarFoto;
+    const j = S.jornadas.find(x => x.id === jid); if (!j) return;
+    const files = Array.from(input.files || []); input.value = '';
+    const actuales = S.fotos.filter(f => f.jornada_id === jid);
+    if (actuales.length + files.length > MAX_FOTOS) return toast(`Máximo ${MAX_FOTOS} fotos por jornada.`, 'warn');
+    progreso('Subiendo fotos…');
+    try {
+      const usados = new Set(actuales.map(f => f.path.split('/').pop()));
+      let n = 1;
+      for (const file of files) {
+        if (!/^image\//.test(file.type)) continue;
+        const img = await comprimirImagen(file);
+        while (usados.has(`${pad(n)}.jpg`)) n++;
+        const nombre = `${pad(n)}.jpg`; usados.add(nombre);
+        const path = `${j.semana_id}/${j.actividad_id}/${jid}/${nombre}`;
+        const { error: eUp } = await sb.storage.from('evidencias').upload(path, img.blob, { contentType: 'image/jpeg', upsert: false });
+        if (eUp) throw eUp;
+        const { error } = await sb.from('fotos').insert({ jornada_id: jid, actividad_id: j.actividad_id, semana_id: j.semana_id, path, nombre: img.nombre, ancho: img.ancho, alto: img.alto });
+        if (error) { await sb.storage.from('evidencias').remove([path]); throw error; }
+      }
+      toast('Foto(s) agregada(s).', 'success');
+      await recargarSemana(true);
+    } catch (err) { toast(mensajeError(err), 'error'); }
+    finally { progreso(false); }
+  }
+
   async function renderHistorial(g) {
     const ids = new Set(g.subs.map(s => s.id));
     const js = S.jornadas.filter(j => ids.has(j.actividad_id)).slice().reverse();
@@ -2009,9 +2088,10 @@
         <p class="text-[11px] text-slate-600">${j.supervisor ? `<strong>Sup:</strong> ${esc(j.supervisor)} · ` : ''}<strong>Téc (${j.qtec}):</strong> ${esc((j.tecnicos || []).join(', ') || '—')}</p>
         ${j.trabajo ? `<p class="text-slate-800">${esc(j.trabajo)}</p>` : ''}
         ${j.observaciones ? `<p class="text-[11px] text-amber-800 font-semibold">Obs: ${esc(j.observaciones)}</p>` : ''}
-        ${fs.length ? `<div class="flex gap-1.5 pt-1 flex-wrap">${fs.map(f => `<a data-foto="${esc(f.path)}" href="#" class="block"><img data-path="${esc(f.path)}" alt="foto" class="w-16 h-16 object-cover rounded-lg border border-slate-300 bg-slate-200" /></a>`).join('')}</div>` : ''}
+        ${fs.length || puedeFotos(j) ? `<div class="flex gap-2.5 pt-1.5 flex-wrap items-center">${fs.map(f => `<div class="relative"><a data-foto="${esc(f.path)}" href="#" class="block"><img data-path="${esc(f.path)}" alt="foto" class="w-[4.5rem] h-[4.5rem] object-cover rounded-lg border border-slate-300 bg-slate-200" /></a>${puedeFotos(j) ? `<button type="button" data-borrar-foto="${esc(f.id)}" title="Eliminar foto" class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-sm font-black leading-none shadow cursor-pointer">×</button>` : ''}</div>`).join('')}
+          ${puedeFotos(j) ? `<label class="w-[4.5rem] h-[4.5rem] rounded-lg border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center text-[10px] font-extrabold text-slate-500 cursor-pointer hover:bg-slate-100"><i data-lucide="image-plus" class="w-5 h-5 text-blue-600"></i>Foto<input type="file" accept="image/*" multiple class="hidden" data-agregar-foto="${j.id}" /></label>` : ''}</div>` : ''}
         <div class="flex items-center justify-between text-[10px] text-slate-400"><span>${j.importada ? '' : 'Registrado por ' + esc(j.creado_por_nombre || '') + ' · ' + new Date(j.creado_en).toLocaleString('es-PE')}</span>
-        ${esPlanner() ? `<button type="button" data-borrar-jornada="${j.id}" class="text-rose-600 font-extrabold hover:underline cursor-pointer">Eliminar jornada</button>` : ''}</div>
+        ${esMaster() ? `<button type="button" data-borrar-jornada="${j.id}" class="text-rose-600 font-extrabold hover:underline cursor-pointer">Eliminar jornada</button>` : ''}</div>
       </div>`;
     }).join('');
     const paths = [...cont.querySelectorAll('img[data-path]')].map(i => i.dataset.path);
@@ -2053,8 +2133,9 @@
     if (!(await confirmar('Eliminar actividad', `¿Eliminar "${sub.descripcion.slice(0, 120)}" con sus jornadas y fotos? Esta acción no se puede deshacer.`, 'Sí, eliminar'))) return;
     try {
       const paths = S.fotos.filter(f => f.actividad_id === sub.id).map(f => f.path);
-      const { error } = await sb.from('actividades').delete().eq('id', sub.id);
+      const { data: borr, error } = await sb.from('actividades').delete().eq('id', sub.id).select('id');
       if (error) throw error;
+      if (!borr || !borr.length) throw new Error(sub.no_programada ? 'No tienes permiso para eliminar esta actividad.' : 'Solo el usuario Master puede eliminar actividades programadas.');
       if (paths.length) await sb.storage.from('evidencias').remove(paths);
       toast('Actividad eliminada.', 'success');
       if (g.subs.length === 1) cerrar('report-modal');
@@ -2067,8 +2148,9 @@
     if (!(await confirmar('Eliminar jornada', '¿Eliminar esta jornada y sus fotos? El avance y las HH de la actividad se recalcularán.', 'Sí, eliminar'))) return;
     try {
       const paths = S.fotos.filter(f => f.jornada_id === id).map(f => f.path);
-      const { error } = await sb.from('jornadas').delete().eq('id', id);
+      const { data: borr, error } = await sb.from('jornadas').delete().eq('id', id).select('id');
       if (error) throw error;
+      if (!borr || !borr.length) throw new Error('Solo el usuario Master puede eliminar jornadas.');
       if (paths.length) await sb.storage.from('evidencias').remove(paths);
       toast('Jornada eliminada y avance recalculado.', 'success');
       await recargarSemana(true);
@@ -2144,7 +2226,13 @@
   function verificarSemanaExistente() {
     const n = parseInt($('import-week-num-input').value, 10);
     const id = n ? `S${pad(n)}` : '';
-    $('import-replace-warning').classList.toggle('hidden', !S.semanas.some(s => s.id === id));
+    const existe = S.semanas.some(s => s.id === id);
+    $('import-replace-warning').classList.toggle('hidden', !existe);
+    $('import-replace-ok').closest('label').classList.toggle('hidden', !esMaster());
+    $('import-replace-texto').textContent = esMaster()
+      ? 'Esta semana ya existe. Si continúas se reemplazará y se borrarán los reportes y fotos registrados en ella.'
+      : 'Esta semana ya existe. Solo el usuario Master puede reemplazarla. Revisa el número de semana.';
+    $('btn-confirm-import').disabled = existe && !esMaster();
   }
 
   async function confirmarImportacion() {
@@ -2153,6 +2241,7 @@
     if (!(n >= 1 && n <= 53)) return toast('Número de semana inválido (1 a 53).', 'error');
     const id = `S${pad(n)}`;
     const existe = S.semanas.some(s => s.id === id);
+    if (existe && !esMaster()) return toast('Solo el usuario Master puede reemplazar una semana ya cargada.', 'error');
     if (existe && !$('import-replace-ok').checked) return toast('Marca la casilla para confirmar el reemplazo.', 'warn');
     cerrar('import-modal');
     progreso('Subiendo el Excel original…');
@@ -2296,8 +2385,9 @@
     progreso('Eliminando semana…');
     try {
       const paths = (await traerTodo('fotos', q => q.eq('semana_id', sem.id), 'creado_en')).map(f => f.path);
-      const { error } = await sb.from('semanas').delete().eq('id', sem.id);
+      const { data: borr, error } = await sb.from('semanas').delete().eq('id', sem.id).select('id');
       if (error) throw error;
+      if (!borr || !borr.length) throw new Error('Solo el usuario Master puede eliminar semanas.');
       for (let i = 0; i < paths.length; i += 100) await sb.storage.from('evidencias').remove(paths.slice(i, i + 100));
       if (sem.archivo_path) await sb.storage.from('programas').remove([sem.archivo_path]);
       if (S.semanaId === sem.id) S.semanaId = null;
@@ -2317,7 +2407,7 @@
       grid.innerHTML = data.length ? data.map(w => `<div class="p-3.5 rounded-2xl border ${w.id === S.semanaId ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'} space-y-2.5">
         <div class="flex items-start justify-between gap-2"><div><h4 class="text-sm font-black text-slate-900">${esc(w.etiqueta)} (${esc(w.id)}) ${w.cerrada ? '<span class="text-[10px] text-rose-600">CERRADA</span>' : ''}</h4>
         <p class="text-[11px] text-slate-500 truncate max-w-[220px]">${esc(w.programa || '')}</p></div>
-        <button type="button" data-eliminar-semana="${esc(w.id)}" title="Eliminar semana" class="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
+        ${esMaster() ? `<button type="button" data-eliminar-semana="${esc(w.id)}" title="Eliminar semana" class="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}</div>
         <div class="grid grid-cols-3 gap-1 text-center bg-slate-100 rounded-xl p-2 text-[11px]">
           <div><span class="block text-slate-400 font-bold">Activ.</span><strong class="font-mono">${w.ejecutadas}/${w.actividades}</strong></div>
           <div><span class="block text-slate-400 font-bold">HH Prog</span><strong class="font-mono text-blue-700">${(+w.hhp).toFixed(0)}</strong></div>
@@ -2338,6 +2428,8 @@
   function cambiarTab(tab) {
     ['summary', 'backlog', 'personnel', 'history'].forEach(t => $(`planner-tab-${t}`).classList.toggle('hidden', t !== tab));
     document.querySelectorAll('.ptab').forEach(b => { b.className = `ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer ${b.dataset.tab === tab ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`; });
+    $('tab-personal').classList.toggle('hidden', !esMaster());
+    if (tab === 'personnel' && !esMaster()) return cambiarTab('summary');
     if (tab === 'personnel') renderPersonal();
     if (tab === 'history') renderHistorialSemanas();
   }
@@ -2345,6 +2437,26 @@
   // ---------------- PERSONAL ----------------
   const dniValido = d => /^[0-9]{8,12}$/.test(String(d || '').trim());
   const personaCompleta = p => p && dniValido(p.dni) && (p.nombres || '').trim() && (p.apellidos || '').trim();
+  const quitarTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  // Igual que puesto_estandar() de la base de datos
+  function puestoEstandar(p) {
+    const x = quitarTildes(p);
+    const reglas = [[/RESIDENTE/, 'Residente'], [/(ING|INGENIERO).*PLANEAMIENTO/, 'Ingeniero de Planeamiento'], [/ASISTENTE.*PLANEAMIENTO/, 'Asistente de Planeamiento'],
+      [/SUPERVISOR.*SSOMA/, 'Supervisor SSOMA'], [/SUPERVISOR.*PREDICTIV/, 'Supervisor Predictivo'], [/SUPERVISOR.*INSTRUMENT/, 'Supervisor Instrumentista'],
+      [/SUPERVISOR.*(HVAC|AIRE)/, 'Supervisor HVAC'], [/SUPERVISOR.*GRUA/, 'Supervisor de Puente Grúa'], [/SUPERVISOR.*ELECTRIC/, 'Supervisor Electricista'],
+      [/TECNICO.*PREDICTIV/, 'Técnico Predictivo'], [/TECNICO.*INSTRUMENT/, 'Técnico Instrumentista'], [/TECNICO.*(HVAC|AIRE)/, 'Técnico HVAC'],
+      [/TECNICO.*GRUA/, 'Técnico de Puente Grúa'], [/TECNICO.*ELECTRIC/, 'Técnico Electricista'], [/OPERADOR.*SALA/, 'Operador de Sala'],
+      [/FACILIDADES/, 'Facilidades'], [/SOLDADOR/, 'Soldador 3G y 4G']];
+    for (const [re, v] of reglas) if (re.test(x)) return v;
+    const t = String(p || '').trim().toLowerCase();
+    return t.replace(/(^|\s)\S/g, c => c.toUpperCase());
+  }
+  function llenarPuestos(sel, actual) {
+    const v = actual ? puestoEstandar(actual) : '';
+    const lista = [...PUESTOS];
+    if (v && !lista.includes(v)) lista.push(v);
+    sel.innerHTML = `<option value="">— Selecciona el puesto —</option>` + lista.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  }
   const primerPalabra = t => String(t || '').trim().split(/\s+/)[0] || '';
   // Nombre visible: primer nombre + primer apellido (ej. JEAN HOSTIA)
   function nombreVisible(p) {
@@ -2387,7 +2499,7 @@
     $('pf-nombres').value = p ? (p.nombres || '') : '';
     $('pf-dni').value = p ? (p.dni || '') : '';
     $('pf-corto').value = p ? (p.corto || '') : '';
-    $('pf-puesto').value = p ? (p.puesto || '') : '';
+    llenarPuestos($('pf-puesto'), p ? p.puesto : '');
     $('pf-area').value = p ? p.area : (S.area !== 'ALL' ? S.area : 'ELEC');
     $('pf-cargo').value = p ? p.cargo : 'TECNICO';
     ['pf-apellidos', 'pf-nombres', 'pf-dni'].forEach(i => $(i).classList.remove('falta'));
@@ -2401,12 +2513,13 @@
     const datos = {
       apellidos: $('pf-apellidos').value.trim().toUpperCase(), nombres: $('pf-nombres').value.trim().toUpperCase(),
       dni: $('pf-dni').value.replace(/\s/g, ''), corto: $('pf-corto').value.trim().toUpperCase(),
-      puesto: $('pf-puesto').value.trim().toUpperCase(), area: $('pf-area').value, cargo: $('pf-cargo').value
+      puesto: $('pf-puesto').value, area: $('pf-area').value, cargo: $('pf-cargo').value
     };
     const faltan = [];
     if (!datos.apellidos) faltan.push(['pf-apellidos', 'Apellidos']);
     if (!datos.nombres) faltan.push(['pf-nombres', 'Nombres']);
     if (!dniValido(datos.dni)) faltan.push(['pf-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
+    if (!datos.puesto) faltan.push(['pf-puesto', 'Puesto de trabajo']);
     if (S.personal.some(x => x.id !== id && x.dni === datos.dni && dniValido(datos.dni))) faltan.push(['pf-dni', 'El DNI ya está registrado para otro trabajador']);
     if (faltan.length) return mostrarFaltantes(faltan);
     datos.nombre = `${datos.apellidos} ${datos.nombres}`;
@@ -2489,10 +2602,10 @@
         if (dni.length >= 6 && dni.length < 8) dni = dni.padStart(8, '0'); // Excel quita el 0 inicial
         if (!ape && !nom && !dni) continue;
         if (!dniValido(dni)) { sinDni++; continue; }
-        if (!ape || !nom) { incompletos++; continue; }
+        const puesto = cPue >= 0 ? puestoEstandar(f[cPue]) : '';
+        if (!ape || !nom || !puesto) { incompletos++; continue; }
         if (vistos.has(dni)) { repetidos++; continue; }
         vistos.add(dni);
-        const puesto = cPue >= 0 ? String(f[cPue] || '').trim().toUpperCase() : '';
         const areaTxt = cAre >= 0 ? String(f[cAre] || '').trim().toUpperCase() : '';
         const cargoTxt = sinAcentos(String(cCar >= 0 ? f[cCar] : puesto)).toUpperCase();
         nuevos.push({
@@ -2533,7 +2646,7 @@
   }
 
   // ---------------- USUARIOS ----------------
-  const perfilCompleto = p => p && dniValido(p.dni) && (p.nombres || '').trim() && (p.apellidos || '').trim();
+  const perfilCompleto = p => p && dniValido(p.dni) && (p.nombres || '').trim() && (p.apellidos || '').trim() && (p.puesto || '').trim();
 
   async function abrirUsuarios() {
     abrir('users-modal');
@@ -2552,10 +2665,10 @@
         return `<div class="p-3 rounded-2xl border ${!ok ? 'border-rose-300 bg-rose-50' : u.activo ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-70'} flex flex-wrap items-center gap-2 text-xs" data-uid="${u.user_id}">
         <div class="min-w-[180px] flex-1">
           <p class="font-black text-sm text-slate-900">${esc(nombreVisible(u))}${u.user_id === S.perfil.user_id ? ' <span class="text-slate-400 font-bold text-xs">(tú)</span>' : ''}</p>
-          <p class="text-[11px] text-slate-500">${ok ? `${esc(u.apellidos)}, ${esc(u.nombres)} · DNI ${esc(u.dni)}` : '<span class="text-rose-700 font-extrabold">Faltan nombres, apellidos o DNI</span>'}</p>
+          <p class="text-[11px] text-slate-500">${ok ? `${esc(u.puesto)} · ${esc(u.apellidos)}, ${esc(u.nombres)} · DNI ${esc(u.dni)}` : '<span class="text-rose-700 font-extrabold">Faltan nombres, apellidos, DNI o puesto</span>'}</p>
           <p class="font-mono text-[11px] text-slate-500">usuario: <strong>${esc(u.usuario)}</strong></p>
         </div>
-        <select data-ucampo="rol" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold"><option value="SUPERVISOR" ${u.rol === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option><option value="PLANNER" ${u.rol === 'PLANNER' ? 'selected' : ''}>Planeamiento</option><option value="LECTOR" ${u.rol === 'LECTOR' ? 'selected' : ''}>Solo lectura</option></select>
+        <select data-ucampo="rol" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['SUPERVISOR', 'PLANNER', 'LECTOR', 'MASTER'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${ROL_NOMBRE[r]}</option>`).join('')}</select>
         <select data-ucampo="area" ${u.rol !== 'SUPERVISOR' ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['ALL', ...AREAS].map(a => `<option value="${a}" ${u.area === a ? 'selected' : ''}>${a === 'ALL' ? 'Todas' : a}</option>`).join('')}</select>
         <label class="flex items-center gap-1 font-bold"><input type="checkbox" data-ucampo="activo" ${u.activo ? 'checked' : ''} class="w-4 h-4 rounded" /> Activo</label>
         <button type="button" data-udatos="${u.user_id}" class="px-2.5 py-1.5 rounded-lg ${ok ? 'bg-slate-100 text-slate-800' : 'bg-rose-600 text-white'} font-extrabold cursor-pointer">Editar datos</button>
@@ -2570,7 +2683,7 @@
   async function editarUsuario(el) {
     const box = el.closest('[data-uid]'); const uid = box.dataset.uid; const campo = el.dataset.ucampo;
     const u = (S.usuarios || []).find(x => x.user_id === uid);
-    if (u && !perfilCompleto(u)) { toast('Primero completa nombres, apellidos y DNI de este usuario ("Editar datos").', 'warn', 5000); renderUsuarios(); return; }
+    if (u && !perfilCompleto(u)) { toast('Primero completa nombres, apellidos, DNI y puesto de este usuario ("Editar datos").', 'warn', 5000); renderUsuarios(); return; }
     const val = campo === 'activo' ? el.checked : el.value.trim();
     const cambios = { [campo]: val };
     if (campo === 'rol') cambios.area = val === 'SUPERVISOR' ? (box.querySelector('[data-ucampo="area"]').value === 'ALL' ? 'ELEC' : box.querySelector('[data-ucampo="area"]').value) : 'ALL';
@@ -2593,23 +2706,25 @@
     e.preventDefault();
     const d = {
       nombres: $('nu-nombres').value.trim(), apellidos: $('nu-apellidos').value.trim(), dni: $('nu-dni').value.replace(/\s/g, ''),
-      usuario: $('nu-usuario').value.trim().toLowerCase(), clave: $('nu-clave').value, rol: $('nu-rol').value, area: $('nu-area').value
+      usuario: $('nu-usuario').value.trim().toLowerCase(), clave: $('nu-clave').value, rol: $('nu-rol').value, area: $('nu-area').value,
+      puesto: $('nu-puesto').value
     };
     const faltan = [];
     if (!d.nombres) faltan.push(['nu-nombres', 'Nombres']);
     if (!d.apellidos) faltan.push(['nu-apellidos', 'Apellidos']);
     if (!dniValido(d.dni)) faltan.push(['nu-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
+    if (!d.puesto) faltan.push(['nu-puesto', 'Puesto de trabajo']);
     if (!/^[a-z0-9._-]{3,40}$/.test(d.usuario)) faltan.push(['nu-usuario', 'Usuario (3 a 40 caracteres: letras, números, punto o guion)']);
     if (d.clave.length < 6) faltan.push(['nu-clave', 'Contraseña inicial (mínimo 6 caracteres)']);
     if (faltan.length) return mostrarFaltantes(faltan);
     try {
       const { error } = await sb.rpc('crear_usuario', {
-        p_usuario: d.usuario, p_clave: d.clave, p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni,
+        p_usuario: d.usuario, p_clave: d.clave, p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni, p_puesto: d.puesto,
         p_rol: d.rol, p_area: d.rol === 'SUPERVISOR' ? d.area : 'ALL'
       });
       if (error) throw error;
       toast(`Usuario "${d.usuario}" creado. Entrégale su usuario y contraseña.`, 'success', 6000);
-      e.target.reset(); $('nu-usuario').dataset.tocado = '';
+      e.target.reset(); $('nu-usuario').dataset.tocado = ''; llenarPuestos($('nu-puesto'), '');
       renderUsuarios();
     } catch (err) { toast(mensajeError(err), 'error', 6000); }
   }
@@ -2623,6 +2738,7 @@
     $('datos-nombres').value = (u && u.nombres) || '';
     $('datos-apellidos').value = (u && u.apellidos) || '';
     $('datos-dni').value = (u && u.dni) || '';
+    llenarPuestos($('datos-puesto'), (u && u.puesto) || '');
     $('datos-cerrar').classList.toggle('hidden', !!obligatorio);
     S.datosObligatorio = !!obligatorio;
     abrir('datos-modal');
@@ -2632,18 +2748,19 @@
   async function guardarDatos(e) {
     e.preventDefault();
     const uid = $('datos-uid').value;
-    const d = { nombres: $('datos-nombres').value.trim(), apellidos: $('datos-apellidos').value.trim(), dni: $('datos-dni').value.replace(/\s/g, '') };
+    const d = { nombres: $('datos-nombres').value.trim(), apellidos: $('datos-apellidos').value.trim(), dni: $('datos-dni').value.replace(/\s/g, ''), puesto: $('datos-puesto').value };
     const faltan = [];
     if (!d.nombres) faltan.push(['datos-nombres', 'Nombres']);
     if (!d.apellidos) faltan.push(['datos-apellidos', 'Apellidos']);
     if (!dniValido(d.dni)) faltan.push(['datos-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
+    if (!d.puesto) faltan.push(['datos-puesto', 'Puesto de trabajo']);
     if (faltan.length) return mostrarFaltantes(faltan);
     try {
       if (uid) {
         const { error } = await sb.from('perfiles').update(d).eq('user_id', uid); if (error) throw error;
         renderUsuarios();
       } else {
-        const { error } = await sb.rpc('actualizar_mis_datos', { p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni }); if (error) throw error;
+        const { error } = await sb.rpc('actualizar_mis_datos', { p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni, p_puesto: d.puesto }); if (error) throw error;
         const { data } = await sb.from('perfiles').select('*').eq('user_id', S.perfil.user_id).maybeSingle();
         if (data) S.perfil = data;
         $('header-subtitle').textContent = `${nombreVisible(S.perfil)} · Planta Beneficio Nueva`;
@@ -2735,6 +2852,7 @@
 
       const encabezado = () => {
         doc.setFillColor(15, 23, 42); doc.roundedRect(M, 10, CW, 24, 3, 3, 'F');
+        const rgb = AREA_RGB[g.hoja] || [100, 116, 139]; doc.setFillColor(rgb[0], rgb[1], rgb[2]); doc.rect(M + 3, 33, CW - 6, 1.4, 'F');
         doc.setFillColor(255, 255, 255); doc.roundedRect(M + 4, 13.5, 17, 17, 2.5, 2.5, 'F');
         if (logo) { try { doc.addImage(logo, 'PNG', M + 4.8, 14.3, 15.4, 15.4); } catch (e) {} }
         else { doc.setTextColor(15, 23, 42); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('SGMC', M + 12.5, 23.2, { align: 'center' }); }
@@ -2889,6 +3007,7 @@
     $('rep-tech-all').addEventListener('change', () => { const g = grupoPorKey(S.modal.key); if (g) renderTecnicos(g.hoja); });
     $('personal-search').addEventListener('input', renderPersonal);
     $('personal-form').addEventListener('submit', guardarPersonal);
+    $('modal-logs-list').addEventListener('change', e => { if (e.target.dataset.agregarFoto) agregarFotosJornada(e.target); });
     $('datos-form').addEventListener('submit', guardarDatos);
     ['nu-nombres', 'nu-apellidos'].forEach(id => $(id).addEventListener('input', sugerirUsuario));
     $('nu-usuario').addEventListener('input', e => { e.target.dataset.tocado = e.target.value ? '1' : ''; });
@@ -2896,7 +3015,7 @@
     $('users-list').addEventListener('change', e => { if (e.target.dataset.ucampo) editarUsuario(e.target); });
 
     document.addEventListener('click', e => {
-      const t = e.target.closest('[data-act],[data-open],[data-pdf],[data-area],[data-tab],[data-sub],[data-prog],[data-tec],[data-quitar-foto],[data-borrar-jornada],[data-foto],[data-close],[data-borrar-personal],[data-uclave],[data-uborrar],[data-eliminar-semana],[data-abrir-semana],[data-editar-personal],[data-udatos]');
+      const t = e.target.closest('[data-act],[data-open],[data-pdf],[data-area],[data-tab],[data-sub],[data-prog],[data-tec],[data-quitar-foto],[data-borrar-jornada],[data-foto],[data-close],[data-borrar-personal],[data-uclave],[data-uborrar],[data-eliminar-semana],[data-abrir-semana],[data-editar-personal],[data-udatos],[data-borrar-foto]');
       if (!t) return;
       const d = t.dataset;
       if (d.tec !== undefined) {
@@ -2919,6 +3038,7 @@
       if (d.borrarPersonal) return borrarPersonal(d.borrarPersonal);
       if (d.editarPersonal) return abrirPersonal(d.editarPersonal);
       if (d.udatos) return abrirDatos(d.udatos, false);
+      if (d.borrarFoto) return borrarFoto(d.borrarFoto);
       if (d.uclave) return abrirClave(d.uclave, d.unombre);
       if (d.uborrar) return borrarUsuario(d.uborrar, d.unombre);
       if (d.eliminarSemana) return eliminarSemana(d.eliminarSemana);
