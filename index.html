@@ -23,11 +23,26 @@
     .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
     button:disabled { opacity: .55; cursor: not-allowed; }
     .hidden { display: none !important; }
+    /* Campos del formulario de reporte: cómodos en celular */
+    .campo label { display:block; font-size:13px; font-weight:800; color:#334155; margin-bottom:6px; }
+    .campo input, .campo select, .campo textarea { display:block; width:100%; min-width:0; box-sizing:border-box;
+      padding:11px 12px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; font-size:16px; font-weight:700; color:#0f172a; }
+    .campo textarea { font-weight:500; resize:vertical; }
+    .campo input:focus, .campo select:focus, .campo textarea:focus { outline:none; border-color:#0f172a; box-shadow:0 0 0 3px rgba(15,23,42,.08); }
+    input[type="date"], input[type="time"] { -webkit-appearance:none; appearance:none; min-width:0; max-width:100%; min-height:46px; }
+    input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align:left; margin:0; }
+    .titulo-corto { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .tec-item { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; }
+    .tec-item:hover { background:#f8fafc; }
+    .tec-item input { width:20px; height:20px; flex-shrink:0; }
+    .tec-item.sel { background:#eff6ff; color:#1e3a8a; }
+    .falta, .campo .falta { border-color:#e11d48 !important; box-shadow:0 0 0 3px rgba(225,29,72,.15) !important; }
+    .falta-txt { color:#e11d48 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <div id="toast-container" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-sm z-[120] flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-3 left-3 right-3 sm:top-auto sm:bottom-4 sm:left-auto sm:right-5 sm:max-w-sm z-[120] flex flex-col gap-2 pointer-events-none" style="margin-top:env(safe-area-inset-top)"></div>
 
   <!-- Pantalla de carga -->
   <div id="boot-view" class="min-h-screen w-full flex items-center justify-center bg-slate-100">
@@ -241,7 +256,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-xs font-black uppercase text-slate-800">Padrón de Personal (Supervisores y Técnicos)</h3>
-              <p class="text-[11px] text-slate-500">"Nombre corto" es como aparece en la columna R (Ejecutores) del Excel. Los cambios se guardan solos.</p>
+              <p class="text-[11px] text-slate-500">DNI, apellidos y nombres son obligatorios. "Nombre corto" es como aparece en la columna R (Ejecutores) del Excel. Quien no tenga DNI no aparece para reportar.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" data-act="agregar-personal" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
@@ -260,7 +275,7 @@
           <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[28rem]">
             <table class="w-full text-xs text-left">
               <thead class="bg-slate-100 text-slate-600 font-extrabold uppercase text-[10px] sticky top-0 z-10">
-                <tr><th class="px-3 py-2.5">DNI</th><th class="px-3 py-2.5">Apellidos y Nombres</th><th class="px-3 py-2.5">Nombre corto</th><th class="px-3 py-2.5">Puesto</th><th class="px-3 py-2.5">Especialidad</th><th class="px-3 py-2.5">Cargo</th><th class="px-2 py-2.5 text-center">Acción</th></tr>
+                <tr><th class="px-3 py-2.5">DNI</th><th class="px-3 py-2.5">Apellidos</th><th class="px-3 py-2.5">Nombres</th><th class="px-3 py-2.5">Nombre corto (col. R)</th><th class="px-3 py-2.5">Puesto</th><th class="px-3 py-2.5">Esp.</th><th class="px-3 py-2.5">Cargo</th><th class="px-2 py-2.5 text-center">Acción</th></tr>
               </thead>
               <tbody id="personnel-table-body" class="divide-y divide-slate-100"></tbody>
             </table>
@@ -303,113 +318,121 @@
   </div>
 
   <!-- ===================== MODAL REPORTE ===================== -->
-  <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-2xl max-h-[94vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 sm:px-6 py-4 bg-slate-900 text-white flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="modal-ot-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-mono text-xs font-black">OT</span>
+  <div id="report-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-2xl h-full sm:h-auto sm:max-h-[94vh] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-3.5 sm:px-6 pt-3 pb-2.5 sm:py-4 bg-slate-900 text-white shrink-0" style="padding-top:max(0.75rem, env(safe-area-inset-top))">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span id="modal-ot-badge" class="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-mono text-xs font-black">OT</span>
             <span id="modal-area-badge" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">ELEC</span>
-            <span id="modal-status-badge" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">PENDIENTE</span>
+            <span id="modal-status-badge" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">PENDIENTE</span>
           </div>
-          <h2 id="modal-ot-title" class="text-sm sm:text-base font-extrabold mt-1.5 leading-snug"></h2>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-act="pdf-modal" title="Vista previa y descarga PDF"
+              class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
+              <i data-lucide="file-text" class="w-4 h-4"></i><span>PDF</span>
+            </button>
+            <button type="button" data-act="cerrar-reporte" title="Cerrar" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-act="pdf-modal" title="Vista previa y descarga PDF"
-            class="px-2.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer">
-            <i data-lucide="file-text" class="w-4 h-4"></i><span>PDF</span>
-          </button>
-          <button type="button" data-act="cerrar-reporte" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <h2 id="modal-ot-title" data-act="expandir-titulo" title="Toca para ver completo" class="titulo-corto text-[13px] sm:text-base font-extrabold mt-1.5 leading-snug cursor-pointer"></h2>
       </div>
-      <div id="report-body" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
-        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-          <div><p class="text-[10px] font-bold uppercase text-slate-400">TAG / Equipo</p><p id="modal-tag" class="text-xs font-black text-slate-800 font-mono mt-0.5">-</p></div>
-          <div><p class="text-[10px] font-bold uppercase text-slate-400">Avance Total</p><p id="modal-progress-text" class="text-xs font-black text-emerald-600 font-mono mt-0.5">0%</p></div>
-          <div><p class="text-[10px] font-bold uppercase text-slate-400">HH Prog / Real</p><p id="modal-hh-text" class="text-xs font-black text-blue-700 font-mono mt-0.5">0 / 0</p></div>
+      <div id="report-body" class="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-4">
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200 text-center">
+          <div><p class="text-[10px] font-bold uppercase text-slate-400">06 Dígitos</p><p id="modal-tag" class="text-xs font-black text-slate-800 font-mono mt-0.5 break-all">-</p></div>
+          <div><p class="text-[10px] font-bold uppercase text-slate-400">Avance</p><p id="modal-progress-text" class="text-sm font-black text-emerald-600 font-mono mt-0.5">0%</p></div>
+          <div><p class="text-[10px] font-bold uppercase text-slate-400">HH Prog/Real</p><p id="modal-hh-text" class="text-xs font-black text-blue-700 font-mono mt-0.5">0 / 0</p></div>
         </div>
 
         <div class="flex items-center gap-2">
-          <label class="text-xs font-extrabold text-slate-600 shrink-0">N° OT:</label>
-          <input id="modal-ot-editable" type="text" inputmode="numeric" placeholder="Ingrese N° de OT si estaba pendiente"
-            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold" />
-          <button id="btn-save-ot" type="button" data-act="guardar-ot" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Guardar</button>
+          <label for="modal-ot-editable" class="text-xs font-extrabold text-slate-600 shrink-0">N° OT</label>
+          <input id="modal-ot-editable" type="text" inputmode="numeric" placeholder="Si estaba pendiente"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold" />
+          <button id="btn-save-ot" type="button" data-act="guardar-ot" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer shrink-0">Guardar</button>
+        </div>
+        <div id="planner-ot-actions" class="flex flex-wrap gap-2">
           <button id="btn-unlock-ot" type="button" data-act="reabrir-ot" class="hidden px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold cursor-pointer">Reabrir OT</button>
-          <button id="btn-delete-act" type="button" data-act="eliminar-actividad" title="Eliminar actividad" class="hidden p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 cursor-pointer">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <button id="btn-delete-act" type="button" data-act="eliminar-actividad" class="hidden px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xs font-extrabold items-center gap-1 cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Eliminar actividad</span>
           </button>
         </div>
 
         <div id="sub-activities-panel" class="hidden"></div>
-        <div id="lock-notice" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold"></div>
+        <div id="lock-notice" class="hidden"></div>
 
-        <form id="daily-report-form" class="space-y-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+        <form id="daily-report-form" novalidate class="space-y-4 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200">
           <h3 id="form-heading" class="text-xs font-black uppercase text-slate-800">Registrar Avance de Jornada</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Fecha Ejecución</label>
-              <input id="rep-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+
+          <div class="campo">
+            <label for="rep-date">Fecha de ejecución</label>
+            <input id="rep-date" type="date" required />
+          </div>
+          <div class="campo">
+            <label for="rep-supervisor">Supervisor responsable</label>
+            <select id="rep-supervisor" required></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="campo">
+              <label for="rep-start-time">Hora inicio</label>
+              <input id="rep-start-time" type="time" required class="font-mono" />
             </div>
-            <div>
-              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Supervisor Responsable</label>
-              <select id="rep-supervisor" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"></select>
+            <div class="campo">
+              <label for="rep-end-time">Hora fin</label>
+              <input id="rep-end-time" type="time" required class="font-mono" />
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Hora Inicio</label>
-              <input id="rep-start-time" type="time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Hora Fin</label>
-              <input id="rep-end-time" type="time" required class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold bg-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Avance % Acum.</label>
-              <input id="rep-progress" type="number" min="0" max="100" step="1" required inputmode="numeric" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono font-black bg-white" />
+
+          <div class="campo">
+            <label for="rep-progress">Avance acumulado (%)</label>
+            <div class="flex items-stretch gap-2">
+              <input id="rep-progress" type="number" min="0" max="100" step="1" required inputmode="numeric" class="font-mono !w-24 text-center" />
+              <div class="grid grid-cols-4 gap-1.5 flex-1" id="progress-quick"></div>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5" id="progress-quick"></div>
+
           <div>
-            <div class="flex items-center justify-between mb-1 gap-2">
-              <label class="text-[11px] font-extrabold text-slate-600">Técnicos Participantes</label>
-              <span class="text-[11px] font-mono font-black text-blue-700"><span id="rep-qtec-display">0 Téc</span> · <span id="rep-hh-display">0.0 HH</span></span>
+            <div class="flex items-center justify-between mb-1.5 gap-2">
+              <span class="text-[13px] font-extrabold text-slate-700">Técnicos participantes</span>
+              <span class="text-xs font-mono font-black text-blue-700 bg-blue-50 px-2 py-1 rounded-lg"><span id="rep-qtec-display">0 Téc</span> · <span id="rep-hh-display">0.0 HH</span></span>
             </div>
-            <div class="flex gap-2 mb-1.5">
-              <input id="rep-tech-search" type="text" placeholder="Buscar técnico…" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
-              <label class="flex items-center gap-1 text-[11px] font-bold text-slate-600 shrink-0"><input id="rep-tech-all" type="checkbox" class="rounded" /> Otras áreas</label>
+            <div class="flex items-center gap-2 mb-2">
+              <input id="rep-tech-search" type="search" placeholder="Buscar técnico…" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white" />
+              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-600 shrink-0"><input id="rep-tech-all" type="checkbox" class="w-5 h-5 rounded" /> Otras áreas</label>
             </div>
-            <div id="rep-tech-selector" class="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-xl border border-slate-200 bg-white"></div>
-            <div class="flex items-center gap-2 mt-1.5 text-[11px] text-slate-500">
-              <label class="flex items-center gap-1 font-bold"><input id="rep-hh-manual" type="checkbox" class="rounded" /> Ingresar HH manualmente</label>
-              <input id="rep-hh-input" type="number" min="0" step="0.5" class="hidden w-24 px-2 py-1 rounded-lg border border-slate-300 font-mono font-bold" />
-              <span id="rep-hh-hint" class="ml-auto"></span>
+            <div id="rep-tech-selector" class="max-h-64 sm:max-h-48 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1.5 rounded-xl border border-slate-200 bg-white"></div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs text-slate-500">
+              <label class="flex items-center gap-1.5 font-bold"><input id="rep-hh-manual" type="checkbox" class="w-5 h-5 rounded" /> HH manual</label>
+              <input id="rep-hh-input" type="number" min="0" step="0.5" inputmode="decimal" class="hidden w-24 px-2 py-1.5 rounded-lg border border-slate-300 font-mono font-bold" />
+              <span id="rep-hh-hint" class="w-full sm:w-auto sm:ml-auto text-[11px]"></span>
             </div>
           </div>
+
+          <div class="campo">
+            <label for="rep-work-desc">Trabajo realizado <span class="font-semibold text-slate-400">(col. AN)</span></label>
+            <textarea id="rep-work-desc" rows="3" required maxlength="2000" placeholder="Describe las tareas ejecutadas en el turno…"></textarea>
+          </div>
+          <div class="campo">
+            <label for="rep-observations">Observaciones / motivo si no se completa <span class="font-semibold text-slate-400">(col. AO)</span></label>
+            <textarea id="rep-observations" rows="2" maxlength="1000" placeholder="Opcional"></textarea>
+          </div>
+
           <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Detalle del Trabajo Realizado (columna AN)</label>
-            <textarea id="rep-work-desc" rows="2" required maxlength="2000" placeholder="Describa las tareas ejecutadas en el turno..."
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"></textarea>
-          </div>
-          <div>
-            <label class="block text-[11px] font-extrabold text-slate-600 mb-1">Observaciones / Motivo si no se completa (columna AO)</label>
-            <input id="rep-observations" type="text" maxlength="1000" placeholder="Opcional"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="camera" class="w-4 h-4 text-blue-600"></i>
-              <span id="rep-photo-count-label">Adjuntar Fotos (0)</span>
+            <label id="rep-photo-box" class="w-full py-3.5 rounded-xl bg-white border-2 border-dashed border-slate-300 hover:bg-slate-100 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer text-slate-700">
+              <i data-lucide="camera" class="w-5 h-5 text-blue-600"></i>
+              <span id="rep-photo-count-label">Adjuntar fotos (obligatorio)</span>
               <input id="rep-photos" type="file" accept="image/*" multiple class="hidden" />
             </label>
+            <div id="rep-photo-preview" class="flex flex-wrap gap-2 mt-2"></div>
+          </div>
+
+          <div class="sticky bottom-0 -mx-3.5 sm:-mx-4 -mb-3.5 sm:-mb-4 px-3.5 sm:px-4 py-3 bg-slate-50/95 backdrop-blur border-t border-slate-200 rounded-b-2xl" style="padding-bottom:max(0.75rem, env(safe-area-inset-bottom))">
             <button type="submit" id="btn-save-report"
-              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md cursor-pointer">
+              class="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md cursor-pointer">
               Guardar Reporte Diario
             </button>
           </div>
-          <div id="rep-photo-preview" class="flex flex-wrap gap-2"></div>
         </form>
 
         <div class="space-y-2.5">
@@ -532,18 +555,18 @@
         <button type="button" data-close="users-modal" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div class="p-4 space-y-4 overflow-y-auto">
-        <form id="new-user-form" class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-          <p class="col-span-2 sm:col-span-3 text-[11px] font-black uppercase text-slate-700">Nuevo usuario</p>
-          <input id="nu-nombre" required placeholder="Nombre completo" class="col-span-2 sm:col-span-1 px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
-          <input id="nu-usuario" required placeholder="Usuario (ej. felix.arana)" autocapitalize="none" class="px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-          <input id="nu-clave" required minlength="6" placeholder="Contraseña (mín. 6)" class="px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-          <select id="nu-rol" class="px-3 py-2 rounded-xl border border-slate-300 font-bold">
-            <option value="SUPERVISOR">Supervisor</option><option value="PLANNER">Planeamiento</option><option value="LECTOR">Solo lectura</option>
-          </select>
-          <select id="nu-area" class="px-3 py-2 rounded-xl border border-slate-300 font-bold">
-            <option value="ELEC">ELEC</option><option value="INST">INST</option><option value="AAC">AAC</option><option value="PG">PG</option><option value="ALL">Todas</option>
-          </select>
-          <button type="submit" class="py-2 rounded-xl bg-slate-900 text-white font-extrabold cursor-pointer">Crear usuario</button>
+        <form id="new-user-form" novalidate class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+          <p class="sm:col-span-2 text-[11px] font-black uppercase text-slate-700">Nuevo usuario · todos los campos son obligatorios</p>
+          <div class="campo"><label for="nu-nombres">Nombres</label><input id="nu-nombres" required placeholder="Ej. Jean Carlos" /></div>
+          <div class="campo"><label for="nu-apellidos">Apellidos</label><input id="nu-apellidos" required placeholder="Ej. Hostia Ramos" /></div>
+          <div class="campo"><label for="nu-dni">DNI</label><input id="nu-dni" required inputmode="numeric" pattern="[0-9]{8,12}" maxlength="12" placeholder="8 dígitos" /></div>
+          <div class="campo"><label for="nu-usuario">Usuario para ingresar</label><input id="nu-usuario" required autocapitalize="none" spellcheck="false" placeholder="se sugiere solo" class="font-mono" /></div>
+          <div class="campo"><label for="nu-clave">Contraseña inicial</label><input id="nu-clave" required minlength="6" placeholder="mínimo 6 caracteres" class="font-mono" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="campo"><label for="nu-rol">Rol</label><select id="nu-rol"><option value="SUPERVISOR">Supervisor</option><option value="PLANNER">Planeamiento</option><option value="LECTOR">Solo lectura</option></select></div>
+            <div class="campo"><label for="nu-area">Área</label><select id="nu-area"><option value="ELEC">ELEC</option><option value="INST">INST</option><option value="AAC">AAC</option><option value="PG">PG</option><option value="ALL">Todas</option></select></div>
+          </div>
+          <button type="submit" class="sm:col-span-2 py-3 rounded-xl bg-slate-900 text-white font-extrabold cursor-pointer">Crear usuario</button>
         </form>
         <div id="users-list" class="space-y-2"></div>
       </div>
@@ -563,6 +586,59 @@
         <input id="pw-2" type="password" required minlength="6" autocomplete="new-password" placeholder="Repetir contraseña" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono" />
         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-extrabold cursor-pointer">Guardar contraseña</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DATOS PERSONALES (usuario) ===================== -->
+  <div id="datos-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/80 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="datos-title" class="text-sm font-black">Completa tus datos</h3>
+        <button type="button" id="datos-cerrar" data-close="datos-modal" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="datos-form" novalidate class="p-4 space-y-3">
+        <p id="datos-ayuda" class="text-xs text-slate-600">Para usar el sistema necesitamos tus nombres, apellidos y DNI. Tu nombre aparecerá como primer nombre y primer apellido (ej. JEAN HOSTIA).</p>
+        <input type="hidden" id="datos-uid" />
+        <div class="campo"><label for="datos-nombres">Nombres</label><input id="datos-nombres" required /></div>
+        <div class="campo"><label for="datos-apellidos">Apellidos</label><input id="datos-apellidos" required /></div>
+        <div class="campo"><label for="datos-dni">DNI</label><input id="datos-dni" required inputmode="numeric" pattern="[0-9]{8,12}" maxlength="12" placeholder="8 dígitos" /></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-extrabold cursor-pointer">Guardar datos</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL TRABAJADOR (padrón) ===================== -->
+  <div id="personal-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/75 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <h3 id="personal-title" class="text-sm font-black">Trabajador</h3>
+        <button type="button" data-close="personal-modal" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="personal-form" novalidate class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto">
+        <input type="hidden" id="pf-id" />
+        <div class="campo"><label for="pf-apellidos">Apellidos *</label><input id="pf-apellidos" required placeholder="Ej. Arana Coronado" /></div>
+        <div class="campo"><label for="pf-nombres">Nombres *</label><input id="pf-nombres" required placeholder="Ej. Felix Elvis" /></div>
+        <div class="campo"><label for="pf-dni">DNI *</label><input id="pf-dni" required inputmode="numeric" pattern="[0-9]{8,12}" maxlength="12" placeholder="8 dígitos" /></div>
+        <div class="campo"><label for="pf-corto">Nombre corto (col. R)</label><input id="pf-corto" placeholder="Ej. ARANA" /></div>
+        <div class="campo sm:col-span-2"><label for="pf-puesto">Puesto</label><input id="pf-puesto" placeholder="Ej. Técnico electricista" /></div>
+        <div class="campo"><label for="pf-area">Especialidad</label><select id="pf-area"><option>ELEC</option><option>INST</option><option>AAC</option><option>PG</option></select></div>
+        <div class="campo"><label for="pf-cargo">Cargo</label><select id="pf-cargo"><option value="TECNICO">Técnico</option><option value="SUPERVISOR">Supervisor</option></select></div>
+        <button type="submit" class="sm:col-span-2 py-3 rounded-xl bg-slate-900 text-white text-sm font-extrabold cursor-pointer">Guardar trabajador</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL DATOS FALTANTES ===================== -->
+  <div id="faltan-modal" class="hidden fixed inset-0 z-[95] bg-slate-950/75 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-amber-500 text-slate-950 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/60 flex items-center justify-center shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+        <div><h3 class="text-base font-black">Faltan datos</h3><p class="text-xs font-bold">Completa lo siguiente para guardar el reporte:</p></div>
+      </div>
+      <ul id="faltan-lista" class="px-5 py-4 space-y-2 text-sm font-bold text-slate-800"></ul>
+      <div class="px-5 pb-5">
+        <button type="button" id="faltan-ok" class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-extrabold cursor-pointer">Entendido, completar</button>
+      </div>
     </div>
   </div>
 
@@ -1291,7 +1367,7 @@
     }
     S.perfil = perfil;
     $('role-badge').textContent = perfil.rol === 'PLANNER' ? 'PLANEAMIENTO' : perfil.rol === 'LECTOR' ? 'LECTURA' : `SUP · ${perfil.area === 'ALL' ? 'TODAS' : perfil.area}`;
-    $('header-subtitle').textContent = `${perfil.nombre || perfil.usuario} · Planta Beneficio Nueva`;
+    $('header-subtitle').textContent = `${nombreVisible(perfil) || perfil.usuario} · Planta Beneficio Nueva`;
     $('planner-panel').classList.toggle('hidden', !esPlanner());
     $('btn-manage-users').classList.toggle('hidden', !esPlanner());
     $('btn-manage-users').classList.toggle('flex', esPlanner());
@@ -1303,6 +1379,7 @@
     await cargarBase();
     procesarCola();
     actualizarBannerCola();
+    if (!perfilCompleto(S.perfil)) abrirDatos('', true);
   }
 
   async function salir() {
@@ -1696,7 +1773,8 @@
     $('modal-ot-editable').disabled = !puede || cerrada;
     $('btn-save-ot').classList.toggle('hidden', !puede || cerrada);
     $('btn-unlock-ot').classList.toggle('hidden', !(esPlanner() && g.subs.some(s => s.avance >= 100 && !s.liberada)));
-    $('btn-delete-act').classList.toggle('hidden', !esPlanner());
+    $('btn-delete-act').classList.toggle('hidden', !esPlanner()); $('btn-delete-act').classList.toggle('flex', esPlanner());
+    $('modal-ot-title').classList.add('titulo-corto');
 
     const panel = $('sub-activities-panel');
     if (multi) {
@@ -1718,8 +1796,7 @@
     else if (cerrada) textoAviso = `La ${sem.etiqueta} está cerrada. Solo Planeamiento puede modificarla.`;
     else if (bloqueada) textoAviso = esPlanner() ? 'Esta actividad está al 100%. Como Planeamiento puedes seguir registrando o usar "Reabrir OT" para que el supervisor pueda reportar.' : 'Esta actividad está al 100% y quedó bloqueada. Si necesitas corregir algo, pide a Planeamiento que la reabra.';
     aviso.textContent = textoAviso;
-    aviso.classList.toggle('hidden', !textoAviso);
-    aviso.className = textoAviso ? `p-3 rounded-2xl text-xs font-bold ${bloqueada && puede ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-slate-100 border border-slate-200 text-slate-700'}` : 'hidden';
+    aviso.className = textoAviso ? `p-3 rounded-2xl text-[13px] font-bold ${bloqueada && puede ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-slate-100 border border-slate-200 text-slate-700'}` : 'hidden';
 
     const form = $('daily-report-form');
     const deshabilitar = !puede || cerrada || (bloqueada && !esPlanner());
@@ -1729,18 +1806,19 @@
     $('form-heading').textContent = multi ? `Registrar avance · ${sub.descripcion.slice(0, 80)}${sub.descripcion.length > 80 ? '…' : ''} (${sub.avance}%)` : 'Registrar Avance de Jornada';
 
     if (!refresco) {
-      $('rep-progress').value = sub.avance >= 100 ? 100 : sub.avance;
       $('rep-observations').value = sub.observaciones || '';
-      $('progress-quick').innerHTML = [25, 50, 75, 100].map(v => `<button type="button" data-prog="${v}" class="px-3 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-black font-mono cursor-pointer hover:bg-slate-100">${v}%</button>`).join('');
-      // Supervisor responsable
-      const sups = S.personal.filter(p => p.cargo === 'SUPERVISOR' && (p.area === g.hoja || esPlanner()));
-      const lista = sups.length ? sups : S.personal.filter(p => p.cargo === 'SUPERVISOR');
-      const propio = (S.perfil.nombre || '').toUpperCase();
-      const opciones = lista.map(s => s.nombre);
-      if (propio && !opciones.includes(propio) && S.perfil.rol === 'SUPERVISOR') opciones.unshift(propio);
-      if (!opciones.length) opciones.push(propio || S.perfil.usuario.toUpperCase());
-      const pre = opciones.includes(propio) ? propio : (localStorage.getItem('sgmc_sup_' + g.hoja) || opciones[0]);
-      $('rep-supervisor').innerHTML = opciones.map(n => `<option ${n === pre ? 'selected' : ''}>${esc(n)}</option>`).join('');
+      $('progress-quick').innerHTML = [25, 50, 75, 100].map(v => `<button type="button" data-prog="${v}" class="rounded-xl bg-white border border-slate-300 text-sm font-black font-mono cursor-pointer hover:bg-slate-100 active:bg-slate-200">${v}%</button>`).join('');
+      $('rep-progress').value = sub.avance >= 100 ? 100 : (sub.avance || '');
+      // Supervisor responsable: primer nombre + primer apellido
+      const sups = S.personal.filter(p => p.cargo === 'SUPERVISOR' && personaCompleta(p) && (p.area === g.hoja || esPlanner()));
+      const lista = sups.length ? sups : S.personal.filter(p => p.cargo === 'SUPERVISOR' && personaCompleta(p));
+      const propio = nombreVisible(S.perfil);
+      const opciones = [];
+      if (propio && perfilCompleto(S.perfil)) opciones.push(propio);
+      lista.map(nombreVisible).forEach(n => { if (n && !opciones.includes(n)) opciones.push(n); });
+      const guardado = localStorage.getItem('sgmc_sup_' + g.hoja);
+      const pre = S.perfil.rol === 'SUPERVISOR' && opciones.includes(propio) ? propio : (opciones.includes(guardado) ? guardado : '');
+      $('rep-supervisor').innerHTML = `<option value="">— Selecciona —</option>` + opciones.map(n => `<option ${n === pre ? 'selected' : ''}>${esc(n)}</option>`).join('');
       renderTecnicos(g.hoja);
       renderFotosPendientes();
     }
@@ -1752,16 +1830,19 @@
   function renderTecnicos(hoja) {
     const q = ($('rep-tech-search').value || '').trim().toLowerCase();
     const todas = $('rep-tech-all').checked;
-    let lista = S.personal.filter(p => p.cargo === 'TECNICO' && (todas || p.area === hoja));
-    if (!lista.length && !todas) lista = S.personal.filter(p => p.cargo === 'TECNICO');
+    const validos = S.personal.filter(personaCompleta);
+    const sinDatos = S.personal.filter(p => p.cargo === 'TECNICO' && !personaCompleta(p) && (todas || p.area === hoja)).length;
+    let lista = validos.filter(p => p.cargo === 'TECNICO' && (todas || p.area === hoja));
+    if (!lista.length && !todas) lista = validos.filter(p => p.cargo === 'TECNICO');
     if (q) lista = lista.filter(p => `${p.nombre} ${p.corto} ${p.dni}`.toLowerCase().includes(q));
-    // los seleccionados siempre visibles
-    const sel = [...S.tecnicosSel].filter(n => !lista.some(p => p.nombre === n)).map(n => ({ nombre: n, corto: '', area: '' }));
+    lista.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
+    const sel = [...S.tecnicosSel].filter(n => !lista.some(p => p.nombre === n)).map(n => ({ nombre: n, area: '' }));
     const items = [...sel, ...lista];
-    $('rep-tech-selector').innerHTML = items.length ? items.map(t => `<label class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-50 cursor-pointer text-[11px] font-semibold">
-      <input type="checkbox" value="${esc(t.nombre)}" ${S.tecnicosSel.has(t.nombre) ? 'checked' : ''} data-tec class="rounded" />
-      <span class="truncate">${esc(t.nombre)}${t.area && t.area !== hoja ? ` <span class="text-slate-400">(${t.area})</span>` : ''}</span></label>`).join('')
-      : `<p class="text-[11px] text-slate-400 p-1">No hay técnicos en el padrón${esPlanner() ? '. Agrégalos en la pestaña Personal.' : '. Pide a Planeamiento que los registre.'}</p>`;
+    $('rep-tech-selector').innerHTML = (items.length ? items.map(t => `<label class="tec-item ${S.tecnicosSel.has(t.nombre) ? 'sel' : ''}">
+      <input type="checkbox" value="${esc(t.nombre)}" ${S.tecnicosSel.has(t.nombre) ? 'checked' : ''} data-tec />
+      <span class="min-w-0"><span class="block truncate">${esc(t.nombre)}</span>${t.area && t.area !== hoja ? `<span class="block text-[11px] text-slate-400">${t.area}</span>` : ''}</span></label>`).join('')
+      : `<p class="text-xs text-slate-500 p-2">No hay técnicos${q ? ' con esa búsqueda' : ' en el padrón'}${esPlanner() && !q ? '. Agrégalos en la pestaña Personal.' : !q ? '. Pide a Planeamiento que los registre.' : '.'}</p>`)
+      + (sinDatos ? `<p class="sm:col-span-2 text-[11px] text-rose-600 font-bold px-2 py-1">${sinDatos} técnico(s) no aparecen porque les falta DNI, apellidos o nombres en el padrón.</p>` : '');
   }
 
   function horasJornada() {
@@ -1810,29 +1891,40 @@
       if (!/^image\//.test(f.type)) continue;
       try { S.fotosPendientes.push(await comprimirImagen(f)); } catch (err) { toast(`No se pudo leer la foto ${f.name}.`, 'error'); }
     }
+    if (S.fotosPendientes.length) $('rep-photo-box').classList.remove('falta');
     renderFotosPendientes();
   }
 
   function renderFotosPendientes() {
-    $('rep-photo-count-label').textContent = `Adjuntar Fotos (${S.fotosPendientes.length})`;
-    $('rep-photo-preview').innerHTML = S.fotosPendientes.map((p, i) => `<div class="relative"><img src="${p.vista}" class="w-16 h-16 object-cover rounded-xl border border-slate-300" />
-      <button type="button" data-quitar-foto="${i}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[11px] font-black leading-none cursor-pointer">×</button></div>`).join('');
+    $('rep-photo-count-label').textContent = S.fotosPendientes.length ? `Fotos adjuntas: ${S.fotosPendientes.length} (toca para agregar más)` : 'Adjuntar fotos (obligatorio)';
+    $('rep-photo-preview').innerHTML = S.fotosPendientes.map((p, i) => `<div class="relative"><img src="${p.vista}" class="w-20 h-20 object-cover rounded-xl border border-slate-300" />
+      <button type="button" data-quitar-foto="${i}" class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-600 text-white text-sm font-black leading-none cursor-pointer shadow">×</button></div>`).join('');
   }
 
   async function guardarReporte(e) {
     e.preventDefault();
     const g = grupoPorKey(S.modal.key); if (!g) return;
     const sub = g.subs.find(s => s.id === S.modal.subId); if (!sub) return;
-    const { qtec, hh } = recalcHH();
-    const avance = Math.round(+$('rep-progress').value);
+    const { qtec, hh, horas } = recalcHH();
+    const avTxt = String($('rep-progress').value).trim();
+    const avance = Math.round(+avTxt);
     const fecha = $('rep-date').value;
     const trabajo = $('rep-work-desc').value.trim();
     const obs = $('rep-observations').value.trim();
-    if (!fecha) return toast('Indica la fecha de ejecución.', 'error');
-    if (fecha > hoyLocal()) return toast('La fecha no puede ser futura.', 'error');
-    if (!(avance >= 0 && avance <= 100)) return toast('El avance debe estar entre 0 y 100%.', 'error');
-    if (qtec === 0 && !$('rep-hh-manual').checked) return toast('Selecciona al menos 1 técnico participante.', 'error');
-    if (!trabajo) return toast('Describe el trabajo realizado.', 'error');
+    const faltan = [];
+    if (!fecha) faltan.push(['rep-date', 'Fecha de ejecución']);
+    else if (fecha > hoyLocal()) faltan.push(['rep-date', 'La fecha de ejecución no puede ser futura']);
+    if (!$('rep-supervisor').value) faltan.push(['rep-supervisor', 'Supervisor responsable']);
+    if (!$('rep-start-time').value) faltan.push(['rep-start-time', 'Hora de inicio']);
+    if (!$('rep-end-time').value) faltan.push(['rep-end-time', 'Hora de fin']);
+    if ($('rep-start-time').value && $('rep-end-time').value && !(horas > 0)) faltan.push(['rep-end-time', 'Horas de trabajo: la hora de fin debe ser distinta a la de inicio']);
+    if (avTxt === '') faltan.push(['rep-progress', 'Porcentaje de avance de la actividad']);
+    else if (!(avance >= 0 && avance <= 100)) faltan.push(['rep-progress', 'El porcentaje de avance debe estar entre 0 y 100']);
+    if (qtec === 0) faltan.push(['rep-tech-selector', 'Nombre de los técnicos que participaron (cantidad de personal)']);
+    if ($('rep-hh-manual').checked && !(hh > 0)) faltan.push(['rep-hh-input', 'Horas-hombre (HH) manuales']);
+    if (!trabajo) faltan.push(['rep-work-desc', 'Detalle del trabajo realizado']);
+    if (!S.fotosPendientes.length) faltan.push(['rep-photo-box', 'Al menos una fotografía del trabajo']);
+    if (faltan.length) return mostrarFaltantes(faltan);
     if (avance < sub.avance && !(await confirmar('Avance menor', `El avance que ingresas (${avance}%) es menor al registrado (${sub.avance}%). El avance es acumulado. ¿Guardar igual?`, 'Guardar'))) return;
     if (avance < 100 && !obs && !(await confirmar('Sin observación', 'La actividad no queda al 100%. ¿Quieres guardar sin indicar el motivo o lo pendiente?', 'Guardar sin motivo'))) return;
 
@@ -2098,7 +2190,7 @@
   // ---------------- EXPORTAR ----------------
   function mapaCorto() {
     const m = new Map();
-    S.personal.forEach(p => m.set(p.nombre.toUpperCase(), (p.corto || p.nombre.split(' ')[0] || p.nombre).toUpperCase()));
+    S.personal.forEach(p => m.set(String(p.nombre).toUpperCase(), (p.corto || primerPalabra(p.apellidos) || primerPalabra(p.nombre)).toUpperCase()));
     return m;
   }
 
@@ -2251,44 +2343,79 @@
   }
 
   // ---------------- PERSONAL ----------------
+  const dniValido = d => /^[0-9]{8,12}$/.test(String(d || '').trim());
+  const personaCompleta = p => p && dniValido(p.dni) && (p.nombres || '').trim() && (p.apellidos || '').trim();
+  const primerPalabra = t => String(t || '').trim().split(/\s+/)[0] || '';
+  // Nombre visible: primer nombre + primer apellido (ej. JEAN HOSTIA)
+  function nombreVisible(p) {
+    if (!p) return '';
+    if (p.nombres && p.apellidos) return `${primerPalabra(p.nombres)} ${primerPalabra(p.apellidos)}`.toUpperCase();
+    return String(p.nombre || '').toUpperCase();
+  }
+  const sinAcentos = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
   function renderPersonal() {
     const q = ($('personal-search').value || '').trim().toLowerCase();
-    const lista = S.personal.filter(p => !q || `${p.dni} ${p.nombre} ${p.corto} ${p.puesto}`.toLowerCase().includes(q));
-    $('personnel-table-body').innerHTML = lista.length ? lista.map(p => `<tr class="hover:bg-slate-50" data-pid="${p.id}">
-      <td class="px-2 py-2"><input data-campo="dni" value="${esc(p.dni)}" class="w-24 px-2 py-1 rounded-lg border border-slate-200 font-mono text-xs font-bold bg-white" /></td>
-      <td class="px-2 py-2"><input data-campo="nombre" value="${esc(p.nombre)}" class="w-full min-w-[200px] px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white uppercase" /></td>
-      <td class="px-2 py-2"><input data-campo="corto" value="${esc(p.corto)}" placeholder="${esc((p.nombre || '').split(' ')[0])}" class="w-28 px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white uppercase" /></td>
-      <td class="px-2 py-2"><input data-campo="puesto" value="${esc(p.puesto)}" class="w-full min-w-[160px] px-2 py-1 rounded-lg border border-slate-200 text-xs font-semibold bg-white uppercase" /></td>
-      <td class="px-2 py-2"><select data-campo="area" class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white">${AREAS.map(a => `<option ${p.area === a ? 'selected' : ''}>${a}</option>`).join('')}</select></td>
-      <td class="px-2 py-2"><select data-campo="cargo" class="px-2 py-1 rounded-lg border text-xs font-extrabold ${p.cargo === 'SUPERVISOR' ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white'}"><option value="TECNICO" ${p.cargo === 'TECNICO' ? 'selected' : ''}>TÉCNICO</option><option value="SUPERVISOR" ${p.cargo === 'SUPERVISOR' ? 'selected' : ''}>SUPERVISOR</option></select></td>
-      <td class="px-2 py-2 text-center"><button type="button" data-borrar-personal="${p.id}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')
-      : `<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500 font-bold">${S.personal.length ? 'Sin resultados.' : 'El padrón está vacío. Agrega trabajadores o importa tu Excel de personal.'}</td></tr>`;
+    const lista = S.personal.filter(p => !q || `${p.dni} ${p.nombre} ${p.corto} ${p.puesto}`.toLowerCase().includes(q))
+      .sort((a, b) => (personaCompleta(a) ? 1 : 0) - (personaCompleta(b) ? 1 : 0) || String(a.nombre).localeCompare(String(b.nombre)));
+    const incompletos = S.personal.filter(p => !personaCompleta(p)).length;
+    $('personnel-table-body').innerHTML = (incompletos ? `<tr><td colspan="8" class="px-3 py-2 bg-rose-50 text-rose-700 text-[11px] font-extrabold">${incompletos} trabajador(es) con datos incompletos (sin DNI, apellidos o nombres). No aparecen para reportar hasta completarlos: toca "Editar".</td></tr>` : '') +
+      (lista.length ? lista.map(p => {
+        const ok = personaCompleta(p);
+        return `<tr class="hover:bg-slate-50 ${ok ? '' : 'bg-rose-50/60'}">
+        <td class="px-3 py-2 font-mono font-bold ${dniValido(p.dni) ? '' : 'text-rose-600'}">${dniValido(p.dni) ? esc(p.dni) : 'FALTA DNI'}</td>
+        <td class="px-3 py-2 font-bold ${p.apellidos ? '' : 'text-rose-600'}">${esc(p.apellidos || 'FALTA')}</td>
+        <td class="px-3 py-2 font-bold ${p.nombres ? '' : 'text-rose-600'}">${esc(p.nombres || 'FALTA')}</td>
+        <td class="px-3 py-2 font-mono">${esc(p.corto || '')}${p.corto ? '' : `<span class="text-slate-400">${esc(primerPalabra(p.apellidos || p.nombre))}</span>`}</td>
+        <td class="px-3 py-2">${esc(p.puesto)}</td>
+        <td class="px-3 py-2 font-extrabold">${esc(p.area)}</td>
+        <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${p.cargo === 'SUPERVISOR' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}">${p.cargo === 'SUPERVISOR' ? 'SUPERVISOR' : 'TÉCNICO'}</span></td>
+        <td class="px-2 py-2 text-center whitespace-nowrap">
+          <button type="button" data-editar-personal="${p.id}" class="px-2.5 py-1.5 rounded-lg ${ok ? 'bg-slate-100 text-slate-800' : 'bg-rose-600 text-white'} text-[11px] font-extrabold cursor-pointer">Editar</button>
+          <button type="button" data-borrar-personal="${p.id}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer align-middle"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </td></tr>`;
+      }).join('')
+      : `<tr><td colspan="8" class="px-3 py-6 text-center text-slate-500 font-bold">${S.personal.length ? 'Sin resultados.' : 'El padrón está vacío. Agrega trabajadores o importa tu Excel de personal.'}</td></tr>`);
     iconos();
   }
 
-  async function editarPersonal(el) {
-    const tr = el.closest('tr[data-pid]'); if (!tr) return;
-    const id = tr.dataset.pid; const campo = el.dataset.campo;
-    let val = el.value.trim();
-    if (['nombre', 'corto', 'puesto'].includes(campo)) val = val.toUpperCase();
-    if (campo === 'nombre' && !val) { toast('El nombre no puede quedar vacío.', 'error'); renderPersonal(); return; }
-    try {
-      const { error } = await sb.from('personal').update({ [campo]: val }).eq('id', id);
-      if (error) throw error;
-      const p = S.personal.find(x => x.id === id); if (p) p[campo] = val;
-      if (campo === 'cargo') renderPersonal();
-      toast('Guardado.', 'success', 1500);
-    } catch (err) { toast(mensajeError(err), 'error'); }
+  function abrirPersonal(id) {
+    const p = id ? S.personal.find(x => x.id === id) : null;
+    $('personal-title').textContent = p ? 'Editar trabajador' : 'Nuevo trabajador';
+    $('pf-id').value = p ? p.id : '';
+    $('pf-apellidos').value = p ? (p.apellidos || '') : '';
+    $('pf-nombres').value = p ? (p.nombres || '') : '';
+    $('pf-dni').value = p ? (p.dni || '') : '';
+    $('pf-corto').value = p ? (p.corto || '') : '';
+    $('pf-puesto').value = p ? (p.puesto || '') : '';
+    $('pf-area').value = p ? p.area : (S.area !== 'ALL' ? S.area : 'ELEC');
+    $('pf-cargo').value = p ? p.cargo : 'TECNICO';
+    ['pf-apellidos', 'pf-nombres', 'pf-dni'].forEach(i => $(i).classList.remove('falta'));
+    abrir('personal-modal');
+    setTimeout(() => $(p && !dniValido(p.dni) ? 'pf-dni' : 'pf-apellidos').focus(), 50);
   }
 
-  async function agregarPersonal() {
+  async function guardarPersonal(e) {
+    e.preventDefault();
+    const id = $('pf-id').value;
+    const datos = {
+      apellidos: $('pf-apellidos').value.trim().toUpperCase(), nombres: $('pf-nombres').value.trim().toUpperCase(),
+      dni: $('pf-dni').value.replace(/\s/g, ''), corto: $('pf-corto').value.trim().toUpperCase(),
+      puesto: $('pf-puesto').value.trim().toUpperCase(), area: $('pf-area').value, cargo: $('pf-cargo').value
+    };
+    const faltan = [];
+    if (!datos.apellidos) faltan.push(['pf-apellidos', 'Apellidos']);
+    if (!datos.nombres) faltan.push(['pf-nombres', 'Nombres']);
+    if (!dniValido(datos.dni)) faltan.push(['pf-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
+    if (S.personal.some(x => x.id !== id && x.dni === datos.dni && dniValido(datos.dni))) faltan.push(['pf-dni', 'El DNI ya está registrado para otro trabajador']);
+    if (faltan.length) return mostrarFaltantes(faltan);
+    datos.nombre = `${datos.apellidos} ${datos.nombres}`;
     try {
-      const { data, error } = await sb.from('personal').insert({ nombre: 'NUEVO TRABAJADOR', puesto: 'TECNICO', area: S.area !== 'ALL' ? S.area : 'ELEC', cargo: 'TECNICO' }).select().single();
-      if (error) throw error;
-      S.personal.unshift(data);
-      $('personal-search').value = '';
-      renderPersonal();
-      const inp = document.querySelector(`tr[data-pid="${data.id}"] input[data-campo="nombre"]`); if (inp) { inp.focus(); inp.select(); }
+      if (id) { const { error } = await sb.from('personal').update(datos).eq('id', id); if (error) throw error; }
+      else { const { error } = await sb.from('personal').insert(datos); if (error) throw error; }
+      S.personal = await traerTodo('personal', q => q, 'nombre');
+      cerrar('personal-modal'); renderPersonal();
+      toast('Trabajador guardado.', 'success');
     } catch (err) { toast(mensajeError(err), 'error'); }
   }
 
@@ -2303,38 +2430,82 @@
   }
 
   function exportarPersonal() {
-    const filas = [['DNI', 'APELLIDOS Y NOMBRES', 'NOMBRE CORTO', 'PUESTO DE TRABAJO', 'ESPECIALIDAD', 'CARGO']];
-    S.personal.forEach(p => filas.push([p.dni, p.nombre, p.corto, p.puesto, p.area, p.cargo]));
-    const ws = XLSX.utils.aoa_to_sheet(filas); ws['!cols'] = [{ wch: 11 }, { wch: 40 }, { wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 12 }];
+    const filas = [['DNI', 'APELLIDOS', 'NOMBRES', 'NOMBRE CORTO', 'PUESTO DE TRABAJO', 'ESPECIALIDAD', 'CARGO']];
+    S.personal.forEach(p => filas.push([p.dni, p.apellidos, p.nombres, p.corto, p.puesto, p.area, p.cargo]));
+    const ws = XLSX.utils.aoa_to_sheet(filas); ws['!cols'] = [{ wch: 11 }, { wch: 24 }, { wch: 22 }, { wch: 16 }, { wch: 30 }, { wch: 12 }, { wch: 12 }];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'PERSONAL_SGMC');
     XLSX.writeFile(wb, `Padron_Personal_SGMC_${hoyLocal()}.xlsx`);
+  }
+
+  // "APELLIDO1 APELLIDO2 NOMBRES" → separa respetando apellidos compuestos (De La Cruz, Del Castillo…)
+  function separarNombreCompleto(txt) {
+    const w = String(txt || '').trim().toUpperCase().split(/\s+/).filter(Boolean);
+    const particulas = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'SAN', 'SANTA', 'MC', 'VAN', 'VON', 'DA', 'DI']);
+    const unidades = []; let i = 0;
+    while (i < w.length && unidades.length < 2) {
+      let u = [];
+      while (i < w.length && particulas.has(w[i])) u.push(w[i++]);
+      if (i < w.length) u.push(w[i++]);
+      unidades.push(u.join(' '));
+    }
+    const resto = w.slice(i).join(' ');
+    if (!resto && unidades.length === 2) return { apellidos: unidades[0], nombres: unidades[1] };
+    return { apellidos: unidades.join(' '), nombres: resto };
+  }
+
+  // Área según el cargo (si el Excel no trae columna de especialidad)
+  function areaPorCargo(t) {
+    const c = sinAcentos(t).toUpperCase();
+    if (/INSTRUMENT/.test(c)) return 'INST';
+    if (/HVAC|AIRE|REFRIGER|\bAAC\b/.test(c)) return 'AAC';
+    if (/GRUA|\bPG\b/.test(c)) return 'PG';
+    return 'ELEC';
   }
 
   async function importarPersonal(e) {
     const file = e.target.files[0]; e.target.value = ''; if (!file) return;
     try {
       const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
-      const filas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-      if (filas.length < 2) throw new Error('El Excel está vacío.');
-      const enc = filas[0].map(h => String(h).toUpperCase());
+      const todas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      // El encabezado puede no estar en la fila 1: se busca la fila que tenga "DNI"
+      const filaEnc = todas.findIndex(f => f.some(c => /\bDNI\b|DOCUMENTO/i.test(sinAcentos(String(c)))));
+      if (filaEnc < 0) throw new Error('No se encontró la columna "DNI" en el Excel.');
+      const enc = todas[filaEnc].map(h => sinAcentos(String(h)).toUpperCase().trim());
+      const filas = todas.slice(filaEnc + 1);
       const col = (...claves) => enc.findIndex(h => claves.some(k => h.includes(k)));
-      const cDni = col('DNI'), cNom = col('APELLIDO', 'NOMBRES', 'NOMBRE COMPLETO'), cCor = col('CORTO'), cPue = col('PUESTO'), cAre = col('ESPECIALIDAD', 'AREA', 'ÁREA'), cCar = col('CARGO');
-      const nuevos = [];
-      for (let r = 1; r < filas.length; r++) {
-        const f = filas[r];
-        const nombre = String(f[cNom >= 0 ? cNom : 1] || '').trim().toUpperCase(); if (!nombre) continue;
-        const area = String(f[cAre] || '').trim().toUpperCase();
-        const cargoTxt = String(f[cCar] || f[cPue] || '').toUpperCase();
+      const cDni = col('DNI', 'DOCUMENTO');
+      const cCompleto = enc.findIndex(h => h.includes('APELLIDO') && h.includes('NOMBRE'));
+      const cApe = enc.findIndex(h => h.includes('APELLIDO') && !h.includes('NOMBRE'));
+      const cNom = enc.findIndex(h => h.includes('NOMBRE') && !h.includes('APELLIDO') && !h.includes('CORTO'));
+      const cCor = col('CORTO'), cPue = col('PUESTO', 'CARGO'), cAre = col('ESPECIALIDAD', 'AREA');
+      const cCar = enc.findIndex((h, k) => h.includes('CARGO') && h.includes('SISTEMA'));
+      if (cCompleto < 0 && (cApe < 0 || cNom < 0)) throw new Error('El Excel debe tener "APELLIDOS" y "NOMBRES" (o una columna "Nombre y Apellido").');
+      const nuevos = []; const vistos = new Set(); let sinDni = 0, incompletos = 0, repetidos = 0;
+      for (const f of filas) {
+        let ape, nom;
+        if (cApe >= 0 && cNom >= 0) { ape = String(f[cApe] || '').trim().toUpperCase(); nom = String(f[cNom] || '').trim().toUpperCase(); }
+        else ({ apellidos: ape, nombres: nom } = separarNombreCompleto(f[cCompleto]));
+        let dni = String(f[cDni] == null ? '' : f[cDni]).replace(/\D/g, '');
+        if (dni.length >= 6 && dni.length < 8) dni = dni.padStart(8, '0'); // Excel quita el 0 inicial
+        if (!ape && !nom && !dni) continue;
+        if (!dniValido(dni)) { sinDni++; continue; }
+        if (!ape || !nom) { incompletos++; continue; }
+        if (vistos.has(dni)) { repetidos++; continue; }
+        vistos.add(dni);
+        const puesto = cPue >= 0 ? String(f[cPue] || '').trim().toUpperCase() : '';
+        const areaTxt = cAre >= 0 ? String(f[cAre] || '').trim().toUpperCase() : '';
+        const cargoTxt = sinAcentos(String(cCar >= 0 ? f[cCar] : puesto)).toUpperCase();
         nuevos.push({
-          dni: String(f[cDni >= 0 ? cDni : 0] || '').trim(), nombre,
+          dni, apellidos: ape, nombres: nom, nombre: `${ape} ${nom}`,
           corto: cCor >= 0 ? String(f[cCor] || '').trim().toUpperCase() : '',
-          puesto: cPue >= 0 ? String(f[cPue] || '').trim().toUpperCase() : '',
-          area: AREAS.includes(area) ? area : 'ELEC', cargo: cargoTxt.includes('SUP') ? 'SUPERVISOR' : 'TECNICO'
+          puesto, area: AREAS.includes(areaTxt) ? areaTxt : areaPorCargo(puesto),
+          cargo: /SUP|RESIDENTE|JEFE/.test(cargoTxt) ? 'SUPERVISOR' : 'TECNICO'
         });
       }
-      if (!nuevos.length) throw new Error('No se encontraron trabajadores en el Excel.');
-      const reemplazar = await confirmar('Importar personal', `Se encontraron ${nuevos.length} trabajadores. ¿Reemplazar el padrón actual (${S.personal.length})? Si eliges Cancelar no se importa nada.`, 'Reemplazar padrón');
-      if (!reemplazar) return;
+      const omitidos = sinDni + incompletos + repetidos;
+      if (!nuevos.length) throw new Error(`No hay trabajadores válidos. ${sinDni} sin DNI válido, ${incompletos} sin apellidos o nombres.`);
+      const detalle = omitidos ? ` Se omitirán ${omitidos} fila(s): ${sinDni} sin DNI válido, ${incompletos} sin apellidos/nombres, ${repetidos} con DNI repetido.` : '';
+      if (!(await confirmar('Importar personal', `Se importarán ${nuevos.length} trabajadores y se reemplazará el padrón actual (${S.personal.length}).${detalle} Luego revisa la especialidad y el nombre corto de cada uno.`, 'Reemplazar padrón'))) return;
       progreso('Importando personal…');
       const { error: eDel } = await sb.from('personal').delete().not('id', 'is', null);
       if (eDel) throw eDel;
@@ -2342,12 +2513,28 @@
       if (error) throw error;
       S.personal = await traerTodo('personal', q => q, 'nombre');
       renderPersonal();
-      toast(`Padrón actualizado: ${nuevos.length} trabajadores.`, 'success');
-    } catch (err) { toast(mensajeError(err), 'error'); }
+      toast(`Padrón actualizado: ${nuevos.length} trabajadores.${omitidos ? ` ${omitidos} fila(s) omitida(s).` : ''}`, 'success', 6000);
+    } catch (err) { toast(mensajeError(err), 'error', 7000); }
     finally { progreso(false); }
   }
 
+  // ---------------- DATOS FALTANTES ----------------
+  function mostrarFaltantes(lista) {
+    document.querySelectorAll('.falta').forEach(el => el.classList.remove('falta'));
+    document.querySelectorAll('.falta-txt').forEach(el => el.classList.remove('falta-txt'));
+    lista.forEach(([id]) => { const el = id && $(id); if (el) el.classList.add('falta'); });
+    $('faltan-lista').innerHTML = lista.map(([, txt]) => `<li class="flex items-start gap-2"><span class="mt-1 w-2 h-2 rounded-full bg-rose-600 shrink-0"></span><span>${esc(txt)}</span></li>`).join('');
+    abrir('faltan-modal');
+    $('faltan-ok').onclick = () => {
+      cerrar('faltan-modal');
+      const primero = lista.find(([id]) => id && $(id));
+      if (primero) { const el = $(primero[0]); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (el.focus) setTimeout(() => el.focus({ preventScroll: true }), 300); }
+    };
+  }
+
   // ---------------- USUARIOS ----------------
+  const perfilCompleto = p => p && dniValido(p.dni) && (p.nombres || '').trim() && (p.apellidos || '').trim();
+
   async function abrirUsuarios() {
     abrir('users-modal');
     await renderUsuarios();
@@ -2359,45 +2546,112 @@
     try {
       const { data, error } = await sb.from('perfiles').select('*').order('rol').order('nombre');
       if (error) throw error;
-      cont.innerHTML = data.map(u => `<div class="p-3 rounded-2xl border ${u.activo ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-70'} flex flex-wrap items-center gap-2 text-xs" data-uid="${u.user_id}">
-        <div class="min-w-[160px] flex-1"><input data-ucampo="nombre" value="${esc(u.nombre)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 font-black uppercase" />
-        <p class="font-mono text-[11px] text-slate-500 mt-0.5">usuario: <strong>${esc(u.usuario)}</strong>${u.user_id === S.perfil.user_id ? ' (tú)' : ''}</p></div>
+      S.usuarios = data;
+      cont.innerHTML = data.map(u => {
+        const ok = perfilCompleto(u);
+        return `<div class="p-3 rounded-2xl border ${!ok ? 'border-rose-300 bg-rose-50' : u.activo ? 'border-slate-200 bg-white' : 'border-slate-200 bg-slate-100 opacity-70'} flex flex-wrap items-center gap-2 text-xs" data-uid="${u.user_id}">
+        <div class="min-w-[180px] flex-1">
+          <p class="font-black text-sm text-slate-900">${esc(nombreVisible(u))}${u.user_id === S.perfil.user_id ? ' <span class="text-slate-400 font-bold text-xs">(tú)</span>' : ''}</p>
+          <p class="text-[11px] text-slate-500">${ok ? `${esc(u.apellidos)}, ${esc(u.nombres)} · DNI ${esc(u.dni)}` : '<span class="text-rose-700 font-extrabold">Faltan nombres, apellidos o DNI</span>'}</p>
+          <p class="font-mono text-[11px] text-slate-500">usuario: <strong>${esc(u.usuario)}</strong></p>
+        </div>
         <select data-ucampo="rol" class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold"><option value="SUPERVISOR" ${u.rol === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option><option value="PLANNER" ${u.rol === 'PLANNER' ? 'selected' : ''}>Planeamiento</option><option value="LECTOR" ${u.rol === 'LECTOR' ? 'selected' : ''}>Solo lectura</option></select>
         <select data-ucampo="area" ${u.rol !== 'SUPERVISOR' ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg border border-slate-300 font-bold">${['ALL', ...AREAS].map(a => `<option value="${a}" ${u.area === a ? 'selected' : ''}>${a === 'ALL' ? 'Todas' : a}</option>`).join('')}</select>
-        <label class="flex items-center gap-1 font-bold"><input type="checkbox" data-ucampo="activo" ${u.activo ? 'checked' : ''} class="rounded" /> Activo</label>
-        <button type="button" data-uclave="${u.user_id}" data-unombre="${esc(u.nombre)}" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Nueva clave</button>
-        ${u.user_id !== S.perfil.user_id ? `<button type="button" data-uborrar="${u.user_id}" data-unombre="${esc(u.nombre)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
-      </div>`).join('');
+        <label class="flex items-center gap-1 font-bold"><input type="checkbox" data-ucampo="activo" ${u.activo ? 'checked' : ''} class="w-4 h-4 rounded" /> Activo</label>
+        <button type="button" data-udatos="${u.user_id}" class="px-2.5 py-1.5 rounded-lg ${ok ? 'bg-slate-100 text-slate-800' : 'bg-rose-600 text-white'} font-extrabold cursor-pointer">Editar datos</button>
+        <button type="button" data-uclave="${u.user_id}" data-unombre="${esc(nombreVisible(u))}" class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 font-extrabold cursor-pointer">Nueva clave</button>
+        ${u.user_id !== S.perfil.user_id ? `<button type="button" data-uborrar="${u.user_id}" data-unombre="${esc(nombreVisible(u))}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+      </div>`;
+      }).join('');
       iconos();
     } catch (err) { cont.innerHTML = `<p class="text-xs text-rose-600">${esc(mensajeError(err))}</p>`; }
   }
 
   async function editarUsuario(el) {
     const box = el.closest('[data-uid]'); const uid = box.dataset.uid; const campo = el.dataset.ucampo;
-    let val = campo === 'activo' ? el.checked : el.value.trim();
-    if (campo === 'nombre') val = String(val).toUpperCase();
+    const u = (S.usuarios || []).find(x => x.user_id === uid);
+    if (u && !perfilCompleto(u)) { toast('Primero completa nombres, apellidos y DNI de este usuario ("Editar datos").', 'warn', 5000); renderUsuarios(); return; }
+    const val = campo === 'activo' ? el.checked : el.value.trim();
     const cambios = { [campo]: val };
     if (campo === 'rol') cambios.area = val === 'SUPERVISOR' ? (box.querySelector('[data-ucampo="area"]').value === 'ALL' ? 'ELEC' : box.querySelector('[data-ucampo="area"]').value) : 'ALL';
     try {
       const { error } = await sb.from('perfiles').update(cambios).eq('user_id', uid);
       if (error) throw error;
       toast('Usuario actualizado.', 'success', 1500);
-      if (campo === 'rol') renderUsuarios();
+      renderUsuarios();
     } catch (err) { toast(mensajeError(err), 'error'); renderUsuarios(); }
+  }
+
+  function sugerirUsuario() {
+    if ($('nu-usuario').dataset.tocado === '1') return;
+    const n = sinAcentos(primerPalabra($('nu-nombres').value)).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const a = sinAcentos(primerPalabra($('nu-apellidos').value)).toLowerCase().replace(/[^a-z0-9]/g, '');
+    $('nu-usuario').value = n && a ? `${n}.${a}` : n || a;
   }
 
   async function crearUsuario(e) {
     e.preventDefault();
-    const rol = $('nu-rol').value;
+    const d = {
+      nombres: $('nu-nombres').value.trim(), apellidos: $('nu-apellidos').value.trim(), dni: $('nu-dni').value.replace(/\s/g, ''),
+      usuario: $('nu-usuario').value.trim().toLowerCase(), clave: $('nu-clave').value, rol: $('nu-rol').value, area: $('nu-area').value
+    };
+    const faltan = [];
+    if (!d.nombres) faltan.push(['nu-nombres', 'Nombres']);
+    if (!d.apellidos) faltan.push(['nu-apellidos', 'Apellidos']);
+    if (!dniValido(d.dni)) faltan.push(['nu-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
+    if (!/^[a-z0-9._-]{3,40}$/.test(d.usuario)) faltan.push(['nu-usuario', 'Usuario (3 a 40 caracteres: letras, números, punto o guion)']);
+    if (d.clave.length < 6) faltan.push(['nu-clave', 'Contraseña inicial (mínimo 6 caracteres)']);
+    if (faltan.length) return mostrarFaltantes(faltan);
     try {
       const { error } = await sb.rpc('crear_usuario', {
-        p_usuario: $('nu-usuario').value.trim().toLowerCase(), p_clave: $('nu-clave').value,
-        p_nombre: $('nu-nombre').value.trim(), p_rol: rol, p_area: rol === 'SUPERVISOR' ? $('nu-area').value : 'ALL'
+        p_usuario: d.usuario, p_clave: d.clave, p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni,
+        p_rol: d.rol, p_area: d.rol === 'SUPERVISOR' ? d.area : 'ALL'
       });
       if (error) throw error;
-      toast(`Usuario "${$('nu-usuario').value.trim().toLowerCase()}" creado. Entrégale su usuario y contraseña.`, 'success', 6000);
-      e.target.reset();
+      toast(`Usuario "${d.usuario}" creado. Entrégale su usuario y contraseña.`, 'success', 6000);
+      e.target.reset(); $('nu-usuario').dataset.tocado = '';
       renderUsuarios();
+    } catch (err) { toast(mensajeError(err), 'error', 6000); }
+  }
+
+  function abrirDatos(uid, obligatorio) {
+    const propio = !uid || uid === S.perfil.user_id;
+    const u = propio ? S.perfil : (S.usuarios || []).find(x => x.user_id === uid);
+    $('datos-uid').value = propio ? '' : uid;
+    $('datos-title').textContent = propio ? (obligatorio ? 'Completa tus datos' : 'Mis datos') : `Datos de ${nombreVisible(u)}`;
+    $('datos-ayuda').classList.toggle('hidden', !propio);
+    $('datos-nombres').value = (u && u.nombres) || '';
+    $('datos-apellidos').value = (u && u.apellidos) || '';
+    $('datos-dni').value = (u && u.dni) || '';
+    $('datos-cerrar').classList.toggle('hidden', !!obligatorio);
+    S.datosObligatorio = !!obligatorio;
+    abrir('datos-modal');
+    setTimeout(() => $('datos-nombres').focus(), 50);
+  }
+
+  async function guardarDatos(e) {
+    e.preventDefault();
+    const uid = $('datos-uid').value;
+    const d = { nombres: $('datos-nombres').value.trim(), apellidos: $('datos-apellidos').value.trim(), dni: $('datos-dni').value.replace(/\s/g, '') };
+    const faltan = [];
+    if (!d.nombres) faltan.push(['datos-nombres', 'Nombres']);
+    if (!d.apellidos) faltan.push(['datos-apellidos', 'Apellidos']);
+    if (!dniValido(d.dni)) faltan.push(['datos-dni', 'DNI (8 dígitos, o de 9 a 12 si es carné de extranjería)']);
+    if (faltan.length) return mostrarFaltantes(faltan);
+    try {
+      if (uid) {
+        const { error } = await sb.from('perfiles').update(d).eq('user_id', uid); if (error) throw error;
+        renderUsuarios();
+      } else {
+        const { error } = await sb.rpc('actualizar_mis_datos', { p_nombres: d.nombres, p_apellidos: d.apellidos, p_dni: d.dni }); if (error) throw error;
+        const { data } = await sb.from('perfiles').select('*').eq('user_id', S.perfil.user_id).maybeSingle();
+        if (data) S.perfil = data;
+        $('header-subtitle').textContent = `${nombreVisible(S.perfil)} · Planta Beneficio Nueva`;
+        if (!$('users-modal').classList.contains('hidden')) renderUsuarios();
+      }
+      S.datosObligatorio = false;
+      cerrar('datos-modal');
+      toast('Datos guardados.', 'success');
     } catch (err) { toast(mensajeError(err), 'error', 6000); }
   }
 
@@ -2634,16 +2888,22 @@
     $('rep-tech-search').addEventListener('input', () => { const g = grupoPorKey(S.modal.key); if (g) renderTecnicos(g.hoja); });
     $('rep-tech-all').addEventListener('change', () => { const g = grupoPorKey(S.modal.key); if (g) renderTecnicos(g.hoja); });
     $('personal-search').addEventListener('input', renderPersonal);
-    $('personnel-table-body').addEventListener('change', e => { if (e.target.dataset.campo) editarPersonal(e.target); });
+    $('personal-form').addEventListener('submit', guardarPersonal);
+    $('datos-form').addEventListener('submit', guardarDatos);
+    ['nu-nombres', 'nu-apellidos'].forEach(id => $(id).addEventListener('input', sugerirUsuario));
+    $('nu-usuario').addEventListener('input', e => { e.target.dataset.tocado = e.target.value ? '1' : ''; });
+    document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('falta')) e.target.classList.remove('falta'); });
     $('users-list').addEventListener('change', e => { if (e.target.dataset.ucampo) editarUsuario(e.target); });
 
     document.addEventListener('click', e => {
-      const t = e.target.closest('[data-act],[data-open],[data-pdf],[data-area],[data-tab],[data-sub],[data-prog],[data-tec],[data-quitar-foto],[data-borrar-jornada],[data-foto],[data-close],[data-borrar-personal],[data-uclave],[data-uborrar],[data-eliminar-semana],[data-abrir-semana]');
+      const t = e.target.closest('[data-act],[data-open],[data-pdf],[data-area],[data-tab],[data-sub],[data-prog],[data-tec],[data-quitar-foto],[data-borrar-jornada],[data-foto],[data-close],[data-borrar-personal],[data-uclave],[data-uborrar],[data-eliminar-semana],[data-abrir-semana],[data-editar-personal],[data-udatos]');
       if (!t) return;
       const d = t.dataset;
       if (d.tec !== undefined) {
         if (t.checked) S.tecnicosSel.add(t.value); else S.tecnicosSel.delete(t.value);
-        if ($('rep-hh-manual').checked === false) recalcHH(); else recalcHH();
+        const lab = t.closest('.tec-item'); if (lab) lab.classList.toggle('sel', t.checked);
+        if (S.tecnicosSel.size) $('rep-tech-selector').classList.remove('falta');
+        recalcHH();
         return;
       }
       if (d.open) return abrirReporte(d.open);
@@ -2651,12 +2911,14 @@
       if (d.area) { S.area = d.area; S.limiteLista = PAGINA_LISTA; renderPildorasArea(); renderKpis(); renderLista(); return; }
       if (d.tab) return cambiarTab(d.tab);
       if (d.sub) { S.modal.subId = d.sub; S.tecnicosSel = new Set(); return renderModal(false); }
-      if (d.prog) { $('rep-progress').value = d.prog; return; }
+      if (d.prog) { $('rep-progress').value = d.prog; $('rep-progress').classList.remove('falta'); return; }
       if (d.quitarFoto !== undefined) { S.fotosPendientes.splice(+d.quitarFoto, 1); return renderFotosPendientes(); }
       if (d.borrarJornada) return borrarJornada(d.borrarJornada);
       if (d.foto) { e.preventDefault(); urlsFirmadas([d.foto]).then(u => u[0] && window.open(u[0], '_blank')); return; }
       if (d.close) return cerrar(d.close);
       if (d.borrarPersonal) return borrarPersonal(d.borrarPersonal);
+      if (d.editarPersonal) return abrirPersonal(d.editarPersonal);
+      if (d.udatos) return abrirDatos(d.udatos, false);
       if (d.uclave) return abrirClave(d.uclave, d.unombre);
       if (d.uborrar) return borrarUsuario(d.uborrar, d.unombre);
       if (d.eliminarSemana) return eliminarSemana(d.eliminarSemana);
@@ -2674,7 +2936,8 @@
         case 'cerrar-semana': return alternarCierre();
         case 'eliminar-semana': return eliminarSemana();
         case 'nueva-np': return abrirNP();
-        case 'agregar-personal': return agregarPersonal();
+        case 'agregar-personal': return abrirPersonal('');
+        case 'expandir-titulo': return $('modal-ot-title').classList.toggle('titulo-corto');
         case 'exportar-personal': return exportarPersonal();
         case 'cerrar-reporte': return cerrar('report-modal');
         case 'pdf-modal': return generarPdf(S.modal.key);
