@@ -30,6 +30,12 @@
     .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
     button:disabled { opacity: .55; cursor: not-allowed; }
     .hidden { display: none !important; }
+    .acc-btn { display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 12px; border-radius:12px;
+      font-size:12px; font-weight:800; white-space:nowrap; cursor:pointer; transition:background-color .15s; }
+    /* Tarjeta de OT: se resalta al pasar el mouse o al tocarla */
+    .ot-card { transition: background-color .15s, box-shadow .15s, transform .1s; cursor:pointer; }
+    .ot-card:hover { background-color:#f1f5f9 !important; box-shadow:0 4px 14px rgba(15,23,42,.08); }
+    .ot-card:active { background-color:#e2e8f0 !important; transform:scale(.995); }
     /* Campos del formulario de reporte: cómodos en celular */
     .campo label { display:block; font-size:13px; font-weight:800; color:#334155; margin-bottom:6px; }
     .campo input, .campo select, .campo textarea { display:block; width:100%; min-width:0; box-sizing:border-box;
@@ -50,10 +56,14 @@
     .area-INST { background:#fef9c3; color:#854d0e; border:1px solid #fde047; }
     .area-AAC  { background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; }
     .area-PG   { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
-    .borde-ELEC { border-left:6px solid #16a34a !important; }
-    .borde-INST { border-left:6px solid #eab308 !important; }
-    .borde-AAC  { border-left:6px solid #2563eb !important; }
-    .borde-PG   { border-left:6px solid #dc2626 !important; }
+    .borde-ELEC { border:1.5px solid #86efac !important; border-left:6px solid #16a34a !important; }
+    .borde-INST { border:1.5px solid #fde047 !important; border-left:6px solid #eab308 !important; }
+    .borde-AAC  { border:1.5px solid #93c5fd !important; border-left:6px solid #2563eb !important; }
+    .borde-PG   { border:1.5px solid #fca5a5 !important; border-left:6px solid #dc2626 !important; }
+    .ot-card.borde-ELEC:hover { border-color:#16a34a !important; }
+    .ot-card.borde-INST:hover { border-color:#eab308 !important; }
+    .ot-card.borde-AAC:hover  { border-color:#2563eb !important; }
+    .ot-card.borde-PG:hover   { border-color:#dc2626 !important; }
     .punto-ELEC { background:#16a34a; } .punto-INST { background:#eab308; } .punto-AAC { background:#2563eb; } .punto-PG { background:#dc2626; }
   </style>
 </head>
@@ -194,29 +204,29 @@
 
       <!-- PANEL PLANEAMIENTO -->
       <section id="planner-panel" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div class="p-3.5 sm:p-4 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <button data-tab="summary" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Resumen &amp; Curva S</button>
-            <button data-tab="backlog" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Backlog</button>
-            <button id="tab-personal" data-tab="personnel" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Personal</button>
-            <button data-tab="history" class="ptab px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 cursor-pointer">Historial Semanas</button>
+        <div class="p-3 sm:p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">
+            <button data-tab="summary" class="ptab px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 whitespace-nowrap cursor-pointer">Resumen &amp; Curva S</button>
+            <button data-tab="backlog" class="ptab px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 whitespace-nowrap cursor-pointer">Backlog</button>
+            <button id="tab-personal" data-tab="personnel" class="ptab px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 whitespace-nowrap cursor-pointer">Personal</button>
+            <button data-tab="history" class="ptab px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 whitespace-nowrap cursor-pointer">Historial Semanas</button>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>Cargar Programa (.xlsx)</span>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2">
+            <label class="acc-btn bg-amber-500 hover:bg-amber-600 text-slate-950">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 shrink-0"></i><span>Cargar Programa</span>
               <input id="excel-input" type="file" accept=".xlsx,.xlsm" class="hidden" />
             </label>
-            <button type="button" data-act="exportar-excel" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="download" class="w-4 h-4"></i><span>Exportar Excel</span>
+            <button type="button" data-act="exportar-excel" class="acc-btn bg-emerald-600 hover:bg-emerald-700 text-white">
+              <i data-lucide="download" class="w-4 h-4 shrink-0"></i><span>Exportar Excel</span>
             </button>
-            <button type="button" data-act="exportar-zip" class="px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="archive" class="w-4 h-4"></i><span>Excel + Fotos (.zip)</span>
+            <button type="button" data-act="exportar-zip" class="acc-btn bg-emerald-800 hover:bg-emerald-900 text-white">
+              <i data-lucide="archive" class="w-4 h-4 shrink-0"></i><span>Excel + Fotos</span>
             </button>
-            <button type="button" data-act="cerrar-semana" id="btn-cerrar-semana" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="lock" class="w-4 h-4"></i><span>Cerrar Semana</span>
+            <button type="button" data-act="cerrar-semana" id="btn-cerrar-semana" class="acc-btn bg-slate-700 hover:bg-slate-800 text-white">
+              <i data-lucide="lock" class="w-4 h-4 shrink-0"></i><span>Cerrar Semana</span>
             </button>
-            <button type="button" id="btn-eliminar-semana" data-act="eliminar-semana" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="trash-2" class="w-4 h-4"></i><span>Eliminar Semana</span>
+            <button type="button" id="btn-eliminar-semana" data-act="eliminar-semana" class="acc-btn bg-rose-600 hover:bg-rose-700 text-white">
+              <i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i><span>Eliminar Semana</span>
             </button>
           </div>
         </div>
@@ -305,25 +315,26 @@
       </section>
 
       <!-- FILTROS -->
-      <section class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 space-y-3">
+      <section class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 space-y-2.5">
         <div class="flex flex-col sm:flex-row gap-2">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-            <input id="search-input" type="text" placeholder="Buscar OT, TAG, descripción o ejecutor..."
-              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium focus:outline-none focus:border-slate-900" />
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input id="search-input" type="search" placeholder="Buscar OT, TAG, descripción o ejecutor..."
+              class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-slate-900" />
           </div>
-          <div class="flex items-center gap-2">
-            <select id="status-filter" class="px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+          <div class="grid grid-cols-2 sm:flex gap-2">
+            <select id="status-filter" class="min-w-0 px-3 py-3 rounded-xl border border-slate-300 text-xs font-bold bg-white">
               <option value="ALL">Todos los estados</option>
               <option value="PENDIENTE">Pendientes</option>
               <option value="EN PROCESO">En Proceso</option>
               <option value="POR VALIDAR">Por validar / Observadas</option>
               <option value="EJECUTADO">Ejecutados (100%)</option>
               <option value="NP">No programadas</option>
+              <option value="FUERA">Fuera del programa</option>
             </select>
             <button type="button" data-act="nueva-np" id="btn-nueva-np"
-              class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer">
-              <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i><span>No Programada</span>
+              class="px-3 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400 shrink-0"></i><span>No Programada</span>
             </button>
           </div>
         </div>
@@ -503,12 +514,12 @@
 
   <!-- ===================== MODAL CONFIRMAR CARGA ===================== -->
   <div id="import-modal" class="hidden fixed inset-0 z-[65] bg-slate-950/75 flex items-center justify-center p-3">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <h3 class="text-sm font-black">Cargar Programa Semanal</h3>
         <button type="button" data-close="import-modal" class="p-1.5 rounded-xl bg-slate-800 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div class="p-5 space-y-3.5 text-xs">
+      <div class="p-5 space-y-3.5 text-xs overflow-y-auto">
         <p class="text-slate-600">Archivo: <strong id="import-file-label" class="text-slate-900 break-all"></strong></p>
         <div id="import-summary" class="grid grid-cols-4 gap-1.5 text-center"></div>
         <div id="import-warnings" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold"></div>
@@ -516,8 +527,20 @@
           <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Número de Semana</label>
           <input id="import-week-num-input" type="number" min="1" max="53" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-black focus:outline-none focus:border-slate-900" />
         </div>
+        <div id="import-modo" class="hidden space-y-2">
+          <p class="text-[11px] font-extrabold uppercase text-slate-500">Esta semana ya existe. ¿Qué deseas hacer?</p>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 cursor-pointer" id="modo-actualizar-box">
+            <input type="radio" name="import-modo" value="actualizar" checked class="mt-0.5 w-4 h-4" />
+            <span><strong class="block text-emerald-900">Actualizar programa (recomendado)</strong><span class="text-emerald-800">Conserva los reportes, HH y fotos de la app. Agrega lo nuevo y marca lo que ya no está.</span></span>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border-2 border-slate-200 cursor-pointer" id="modo-reemplazar-box">
+            <input type="radio" name="import-modo" value="reemplazar" class="mt-0.5 w-4 h-4" />
+            <span><strong class="block text-rose-700">Reemplazar todo (solo Master)</strong><span class="text-slate-600">Borra la semana con todos sus reportes y fotos, y la carga de cero.</span></span>
+          </label>
+        </div>
+        <div id="import-plan" class="hidden"></div>
         <div id="import-replace-warning" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
-          <span id="import-replace-texto">Esta semana ya existe. Si continúas se reemplazará y se borrarán los reportes y fotos registrados en ella.</span>
+          <span id="import-replace-texto">Se borrarán los reportes y fotos registrados en esta semana.</span>
           <label class="flex items-center gap-1.5 mt-2"><input id="import-replace-ok" type="checkbox" class="rounded" /> Entiendo, reemplazar la semana</label>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -546,22 +569,26 @@
   </div>
 
   <!-- ===================== MODAL PDF ===================== -->
-  <div id="pdf-preview-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 flex items-center justify-center p-2 sm:p-4">
-    <div class="bg-white w-full max-w-4xl h-[92vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+  <div id="pdf-preview-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 flex items-center justify-center p-0 sm:p-4" style="padding-top:env(safe-area-inset-top)">
+    <div class="bg-white w-full max-w-4xl h-full sm:h-[92vh] sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
       <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
           <i data-lucide="file-text" class="w-4 h-4 text-amber-400 shrink-0"></i>
           <h3 id="pdf-preview-title" class="text-xs sm:text-sm font-black truncate">Vista Previa</h3>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" data-act="descargar-pdf" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Descargar PDF</span>
+          <button type="button" data-act="compartir-pdf" id="btn-compartir-pdf" class="hidden px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold items-center gap-1.5 cursor-pointer">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>Compartir</span>
+          </button>
+          <button type="button" data-act="descargar-pdf" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Descargar</span>
           </button>
           <button type="button" data-act="cerrar-pdf" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>
       <div class="flex-1 bg-slate-200 overflow-hidden relative">
         <iframe id="pdf-preview-frame" class="w-full h-full border-0" title="Vista previa PDF"></iframe>
+        <div id="pdf-preview-pages" class="hidden absolute inset-0 overflow-y-auto p-2 space-y-2"></div>
       </div>
     </div>
   </div>
@@ -1535,6 +1562,7 @@
       g.estado = todasValidadas ? 'EJECUTADO' : g.observada ? 'OBSERVADA' : todas100 ? 'POR VALIDAR'
         : s.some(x => x.avance > 0 || x.hh > 0) ? 'EN PROCESO' : 'PENDIENTE';
       g.cerrada = todasValidadas;
+      g.fuera = s.every(x => x.fuera_programa);
       g.noProgramada = s.every(x => x.no_programada);
       g.responsable = ([...s].reverse().find(x => x.responsable) || {}).responsable || '';
       g.observaciones = s.filter(x => x.observaciones && x.avance < 100).map(x => x.observaciones).join(' | ');
@@ -1549,6 +1577,9 @@
     return grupos;
   }
 
+  const enPrograma = a => !a.fuera_programa;
+  // Solo las programadas cuentan para el cumplimiento (no las NP ni las que salieron del programa)
+  const programada = a => !a.no_programada && !a.fuera_programa;
   function actsVisibles() {
     return S.area === 'ALL' ? S.acts : S.acts.filter(a => a.hoja === S.area);
   }
@@ -1584,16 +1615,19 @@
 
   function renderKpis() {
     const sem = semanaActual();
-    const grupos = agrupar(actsVisibles());
+    const todos = agrupar(actsVisibles().filter(enPrograma));
+    const grupos = agrupar(actsVisibles().filter(programada));
+    const nNP = agrupar(actsVisibles().filter(a => a.no_programada && enPrograma(a))).length;
     const total = grupos.length;
     const done = grupos.filter(g => g.cerrada).length;
     const porVal = grupos.filter(g => g.estado === 'POR VALIDAR' || g.estado === 'OBSERVADA').length;
     const enProc = grupos.filter(g => !g.cerrada && g.avance > 0 && g.estado !== 'POR VALIDAR' && g.estado !== 'OBSERVADA').length;
     const pend = total - done;
+    // HH: programadas = solo OT programadas; reales = todas (incluidas las no programadas)
     const hhp = grupos.reduce((t, g) => t + g.hhp, 0);
-    const hhr = grupos.reduce((t, g) => t + g.hh, 0);
+    const hhr = todos.reduce((t, g) => t + g.hh, 0);
     $('kpi-total').textContent = total;
-    $('kpi-week-caption').textContent = `${sem ? sem.etiqueta : 'Sin semana'} · ${S.area === 'ALL' ? 'Todas las áreas' : S.area}`;
+    $('kpi-week-caption').textContent = `${sem ? sem.etiqueta : 'Sin semana'} · ${S.area === 'ALL' ? 'Todas las áreas' : S.area}${nNP ? ` · +${nNP} no programadas` : ''}`;
     $('kpi-done').textContent = done;
     $('kpi-done-pct').textContent = `${total ? Math.round(done / total * 100) : 0}% cumplimiento OTs`;
     $('kpi-pending').textContent = pend;
@@ -1612,24 +1646,25 @@
   function renderResumen() {
     let tTot = 0, tDone = 0, tHHP = 0, tHHR = 0;
     const filas = AREAS.map(ar => {
-      const acts = S.acts.filter(a => a.hoja === ar && !a.no_programada);
-      const gr = agrupar(S.acts.filter(a => a.hoja === ar));
+      const acts = S.acts.filter(a => a.hoja === ar && !a.no_programada && enPrograma(a));
+      const gr = agrupar(S.acts.filter(a => a.hoja === ar && programada(a)));
+      const grHH = agrupar(S.acts.filter(a => a.hoja === ar && enPrograma(a)));
       const done = gr.filter(g => g.cerrada).length;
-      const hhp = gr.reduce((t, g) => t + g.hhp, 0), hhr = gr.reduce((t, g) => t + g.hh, 0);
+      const hhp = gr.reduce((t, g) => t + g.hhp, 0), hhr = grHH.reduce((t, g) => t + g.hh, 0);
       tTot += gr.length; tDone += done; tHHP += hhp; tHHR += hhr;
       return `<tr><td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-lg text-[11px] font-black area-${ar}">${ar}</span></td><td class="px-2 py-2.5 text-center font-mono">${done}/${gr.length}</td>
         <td class="px-2 py-2.5 text-right font-mono text-blue-700">${fmt1(hhp)}</td><td class="px-2 py-2.5 text-right font-mono text-emerald-700">${fmt1(hhr)}</td>
         <td class="px-2 py-2.5 text-right font-mono">${avancePonderado(acts)}%</td>
         <td class="px-3 py-2.5 text-right font-mono font-black">${hhp ? Math.round(hhr / hhp * 100) : 0}%</td></tr>`;
     }).join('');
-    const avTot = avancePonderado(S.acts.filter(a => !a.no_programada));
+    const avTot = avancePonderado(S.acts.filter(a => !a.no_programada && enPrograma(a)));
     $('planner-area-table').innerHTML = filas + `<tr class="bg-slate-900 text-white font-black"><td class="px-3 py-2.5">TOTAL PLANTA</td>
       <td class="px-2 py-2.5 text-center font-mono">${tDone}/${tTot}</td><td class="px-2 py-2.5 text-right font-mono text-sky-300">${fmt1(tHHP)}</td>
       <td class="px-2 py-2.5 text-right font-mono text-emerald-300">${fmt1(tHHR)}</td><td class="px-2 py-2.5 text-right font-mono">${avTot}%</td>
       <td class="px-3 py-2.5 text-right font-mono text-amber-300">${tHHP ? Math.round(tHHR / tHHP * 100) : 0}%</td></tr>`;
 
     // Barras de cumplimiento de OTs
-    const grTodos = agrupar(S.acts);
+    const grTodos = agrupar(S.acts.filter(programada));
     const total = grTodos.length, done = grTodos.filter(g => g.cerrada).length, enP = grTodos.filter(g => !g.cerrada && g.avance > 0).length;
     const barras = AREAS.map(ar => {
       const l = grTodos.filter(g => g.hoja === ar); const d = l.filter(g => g.cerrada).length; const p = l.filter(g => !g.cerrada && g.avance > 0).length;
@@ -1637,7 +1672,7 @@
       return `<div class="space-y-1"><div class="flex items-center justify-between text-[11px]"><span class="font-extrabold text-slate-800">${ar} <span class="font-normal text-slate-500">(${d}/${l.length} OTs)</span></span><span class="font-mono font-black text-emerald-700">${Math.round(dp)}%</span></div>
         <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex"><div class="h-full bg-emerald-600" style="width:${dp.toFixed(1)}%"></div><div class="h-full bg-amber-400" style="width:${pp.toFixed(1)}%"></div></div></div>`;
     }).join('');
-    $('ot-compliance-chart').innerHTML = `<div class="flex items-center justify-between mb-2.5"><div><h4 class="text-xs font-black uppercase text-slate-800">Cumplimiento de Órdenes de Trabajo (OTs)</h4>
+    $('ot-compliance-chart').innerHTML = `<div class="flex items-center justify-between mb-2.5"><div><h4 class="text-xs font-black uppercase text-slate-800">Cumplimiento de OTs Programadas</h4>
       <p class="text-[11px] text-slate-500">${done} Ejecutadas · ${enP} En Proceso · ${total - done - enP} Pendientes</p></div>
       <span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 font-mono text-xs font-black">${total ? Math.round(done / total * 100) : 0}% Global</span></div>
       <div class="space-y-2.5">${barras}</div>
@@ -1665,7 +1700,7 @@
     const idxDia = iso => { const d = new Date(iso + 'T12:00:00'); if (isNaN(d)) return -1; return Math.round((d - lunes) / 86400000); };
     const prog = [0, 0, 0, 0, 0, 0, 0], real = [0, 0, 0, 0, 0, 0, 0];
     let sinFecha = 0;
-    for (const a of S.acts) {
+    for (const a of S.acts.filter(programada)) {
       const ini = (a.prog_inicio || '').slice(0, 10), fin = (a.prog_fin || '').slice(0, 10) || ini;
       let i0 = idxDia(ini), i1 = idxDia(fin);
       if (i0 < 0 || i0 > 6) { sinFecha += +a.hhp || 0; continue; }
@@ -1721,7 +1756,7 @@
   }
 
   function renderBacklog() {
-    const pend = S.acts.filter(a => a.avance < 100).sort((a, b) => AREAS.indexOf(a.hoja) - AREAS.indexOf(b.hoja) || a.orden - b.orden);
+    const pend = S.acts.filter(a => a.avance < 100 && enPrograma(a)).sort((a, b) => AREAS.indexOf(a.hoja) - AREAS.indexOf(b.hoja) || a.orden - b.orden);
     $('backlog-body').innerHTML = pend.length ? pend.map(a => `<tr class="hover:bg-slate-50">
       <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-lg text-[10px] font-black area-${a.hoja}">${a.hoja}</span></td><td class="px-3 py-2 font-mono">${esc(a.ot || '—')}</td>
       <td class="px-3 py-2 min-w-[240px]">${esc(a.descripcion)}${a.no_programada ? ' <span class="text-purple-700 font-bold">(NP)</span>' : ''}</td>
@@ -1744,8 +1779,11 @@
     const st = $('status-filter').value;
     const grupos = agrupar(actsVisibles()).filter(g => {
       if (st === 'NP' && !g.noProgramada) return false;
+      const fuera = g.subs.every(x => x.fuera_programa);
+      if (st === 'FUERA' && !g.subs.some(x => x.fuera_programa)) return false;
+      if (st !== 'FUERA' && st !== 'ALL' && fuera) return false;
       if (st === 'POR VALIDAR' && !(g.estado === 'POR VALIDAR' || g.estado === 'OBSERVADA' || g.porValidar.length)) return false;
-      if (st !== 'ALL' && st !== 'NP' && st !== 'POR VALIDAR' && g.estado !== st) return false;
+      if (st !== 'ALL' && st !== 'NP' && st !== 'POR VALIDAR' && st !== 'FUERA' && g.estado !== st) return false;
       if (q && !g.texto.includes(q)) return false;
       return true;
     });
@@ -1758,7 +1796,7 @@
       const done = g.cerrada;
       const multi = g.subs.length > 1;
       const subsOk = g.subs.filter(s => s.avance >= 100).length;
-      return `<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 borde-${g.hoja} hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      return `<div data-card="${esc(g.key)}" class="ot-card bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200 borde-${g.hoja} hover:border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="space-y-1 min-w-0 flex-1">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-lg text-[10px] font-black area-${g.hoja}">${g.hoja}</span>
@@ -1766,6 +1804,7 @@
             ${g.tag ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-mono font-bold bg-slate-100 text-slate-700">${esc(g.tag)}</span>` : ''}
             ${multi ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200">${subsOk}/${g.subs.length} Sub-actividades</span>` : ''}
             ${g.noProgramada ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-purple-100 text-purple-800">NO PROGRAMADA</span>' : ''}
+            ${g.fuera ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-500 text-white">FUERA DEL PROGRAMA ACTUAL</span>' : g.subs.some(x => x.fuera_programa) ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-slate-200 text-slate-700">${g.subs.filter(x => x.fuera_programa).length} SUB-ACT. FUERA DEL PROGRAMA</span>` : ''}
             ${g.cerrada ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-emerald-600 text-white">EJECUTADO (100%)</span>' : ''}
             ${!g.cerrada && g.estado === 'OBSERVADA' ? '<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-orange-500 text-white">OBSERVADA · CORREGIR</span>' : ''}
             ${!g.cerrada && g.estado !== 'OBSERVADA' && g.porValidar.length ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-violet-600 text-white">POR VALIDAR${g.subs.length > 1 ? ` (${g.porValidar.length})` : ''}</span>` : ''}
@@ -1850,7 +1889,7 @@
           const sel = s.id === S.modal.subId, d = s.avance >= 100 && s.validada, pv = porValidar(s);
           return `<button type="button" data-sub="${s.id}" class="w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${sel ? 'bg-white border-indigo-600 ring-1 ring-indigo-600' : 'bg-white/80 border-slate-200 hover:bg-white'}">
             <div class="min-w-0 flex-1"><p class="text-xs font-extrabold ${d ? 'text-emerald-800' : 'text-slate-900'} leading-snug">${i + 1}. ${esc(s.descripcion)}</p>
-            <p class="text-[10px] font-semibold text-slate-500 mt-0.5">HH Prog: ${fmt1(s.hhp)} · HH Real: ${fmt1(s.hh)}${s.observaciones ? ' · Obs: ' + esc(s.observaciones) : ''}</p></div>
+            <p class="text-[10px] font-semibold text-slate-500 mt-0.5">${s.fuera_programa ? '<span class="font-black text-slate-700">FUERA DEL PROGRAMA · </span>' : ''}HH Prog: ${fmt1(s.hhp)} · HH Real: ${fmt1(s.hh)}${s.observaciones ? ' · Obs: ' + esc(s.observaciones) : ''}</p></div>
             <span class="px-2 py-0.5 rounded-lg font-mono text-[11px] font-black shrink-0 ${d ? 'bg-emerald-100 text-emerald-800' : pv ? (s.estado === 'OBSERVADA' ? 'bg-orange-100 text-orange-800' : 'bg-violet-100 text-violet-800') : s.avance > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${s.avance}%${d ? ' ✓' : pv ? (s.estado === 'OBSERVADA' ? ' OBS' : ' POR VALIDAR') : ''}</span></button>`;
         }).join('')}</div>`;
     } else { panel.className = 'hidden'; panel.innerHTML = ''; }
@@ -2303,6 +2342,7 @@
       w.innerHTML = res.avisos.map(esc).join('<br>');
       $('import-week-num-input').value = res.numero || '';
       $('import-replace-ok').checked = false;
+      document.querySelector('input[name="import-modo"][value="actualizar"]').checked = true;
       verificarSemanaExistente();
       abrir('import-modal');
       $('import-week-num-input').focus();
@@ -2312,16 +2352,148 @@
     } finally { progreso(false); }
   }
 
-  function verificarSemanaExistente() {
+  const normTxt = t => quitarTildes(t).replace(/[^A-Z0-9]+/g, ' ').trim();
+  const modoImport = () => (document.querySelector('input[name="import-modo"]:checked') || {}).value || 'actualizar';
+
+  async function verificarSemanaExistente() {
     const n = parseInt($('import-week-num-input').value, 10);
     const id = n ? `S${pad(n)}` : '';
     const existe = S.semanas.some(s => s.id === id);
-    $('import-replace-warning').classList.toggle('hidden', !existe);
-    $('import-replace-ok').closest('label').classList.toggle('hidden', !esMaster());
-    $('import-replace-texto').textContent = esMaster()
-      ? 'Esta semana ya existe. Si continúas se reemplazará y se borrarán los reportes y fotos registrados en ella.'
-      : 'Esta semana ya existe. Solo el usuario Master puede reemplazarla. Revisa el número de semana.';
-    $('btn-confirm-import').disabled = existe && !esMaster();
+    $('import-modo').classList.toggle('hidden', !existe);
+    $('modo-reemplazar-box').classList.toggle('hidden', !esMaster());
+    if (!esMaster()) document.querySelector('input[name="import-modo"][value="actualizar"]').checked = true;
+    const modo = modoImport();
+    $('modo-actualizar-box').className = `flex items-start gap-2.5 p-3 rounded-xl border-2 cursor-pointer ${modo === 'actualizar' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`;
+    $('modo-reemplazar-box').className = `flex items-start gap-2.5 p-3 rounded-xl border-2 cursor-pointer ${esMaster() ? '' : 'hidden '} ${modo === 'reemplazar' ? 'border-rose-500 bg-rose-50' : 'border-slate-200'}`;
+    $('import-replace-warning').classList.toggle('hidden', !(existe && modo === 'reemplazar'));
+    $('btn-confirm-import').textContent = !existe ? 'Cargar Semana' : modo === 'actualizar' ? 'Actualizar Programa' : 'Reemplazar Semana';
+    $('btn-confirm-import').disabled = false;
+    const planBox = $('import-plan');
+    if (existe && modo === 'actualizar') {
+      planBox.classList.remove('hidden');
+      planBox.innerHTML = '<p class="text-slate-500 font-bold">Comparando con lo reportado en la app…</p>';
+      try {
+        const [acts, jornadas, fotos] = await Promise.all([
+          traerTodo('actividades', q => q.eq('semana_id', id), 'orden'),
+          traerTodo('jornadas', q => q.eq('semana_id', id), 'creado_en'),
+          traerTodo('fotos', q => q.eq('semana_id', id), 'creado_en')
+        ]);
+        if (parseInt($('import-week-num-input').value, 10) !== n) return; // cambió mientras cargaba
+        S.importacion.plan = construirPlan(S.importacion.res.actividades, acts, jornadas, fotos);
+        S.importacion.planId = id;
+        renderPlan();
+      } catch (err) { planBox.innerHTML = `<p class="text-rose-600 font-bold">${esc(mensajeError(err))}</p>`; }
+    } else { planBox.classList.add('hidden'); planBox.innerHTML = ''; }
+    if (existe && modo === 'reemplazar') {
+      $('import-replace-texto').textContent = 'Se borrarán todos los reportes y fotos registrados en esta semana. Contando fotos…';
+      try {
+        const { count } = await sb.from('fotos').select('id', { count: 'exact', head: true }).eq('semana_id', id);
+        $('import-replace-texto').textContent = `Se borrarán todos los reportes y ${count || 0} foto(s) registrados en esta semana. El Excel no contiene fotos, así que no se podrán recuperar. Si solo quieres actualizar el programa, usa "Actualizar programa".`;
+      } catch (_) { $('import-replace-texto').textContent = 'Se borrarán todos los reportes y fotos registrados en esta semana. El Excel no contiene fotos, así que no se podrán recuperar.'; }
+    }
+  }
+
+  // Empareja cada fila del Excel nuevo con lo que ya existe en la app
+  function construirPlan(nuevas, existentes, jornadas, fotos = []) {
+    const nFotos = new Map(); fotos.forEach(f => nFotos.set(f.actividad_id, (nFotos.get(f.actividad_id) || 0) + 1));
+    const appJ = new Map();
+    jornadas.forEach(j => { if (!j.importada) { if (!appJ.has(j.actividad_id)) appJ.set(j.actividad_id, []); appJ.get(j.actividad_id).push(j); } });
+    const libres = new Set(existentes.map(a => a.id));
+    const porClave = (fn) => { const m = new Map(); existentes.forEach(a => { const k = fn(a); if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(a); }); return m; };
+    const otDe = x => String(x.ot || x.ot_original || '').trim();
+    const k1 = porClave(a => otDe(a) ? `${a.hoja}|${otDe(a)}|${normTxt(a.descripcion)}` : '');
+    const k2 = porClave(a => `${a.hoja}|${normTxt(a.descripcion)}|${normTxt(a.tag)}`);
+    const k3 = porClave(a => otDe(a) ? `${a.hoja}|${otDe(a)}` : '');
+    const k4 = porClave(a => `${a.hoja}|${normTxt(a.descripcion)}`);
+    const tomar = (m, k) => { const l = m.get(k); if (!l) return null; const a = l.find(x => libres.has(x.id)); if (a) libres.delete(a.id); return a || null; };
+    const plan = [];
+    for (const n of nuevas) {
+      const ot = String(n.ot || '').trim();
+      let a = (ot && tomar(k1, `${n.hoja}|${ot}|${normTxt(n.descripcion)}`))
+        || tomar(k2, `${n.hoja}|${normTxt(n.descripcion)}|${normTxt(n.tag)}`)
+        || (ot && tomar(k3, `${n.hoja}|${ot}`))
+        || tomar(k4, `${n.hoja}|${normTxt(n.descripcion)}`);
+      if (!a) { plan.push(Object.assign({ accion: 'nueva' }, n)); continue; }
+      const item = Object.assign({ accion: 'mantener', id: a.id, decision: 'app', hhpAntes: +a.hhp || 0, otAntes: a.ot || '', descCambia: normTxt(a.descripcion) !== normTxt(n.descripcion) }, n);
+      const ja = appJ.get(a.id) || [];
+      if (ja.length && n.importado) {
+        const im = n.importado;
+        const igual = Math.round(im.avance) === Math.round(a.avance) && Math.abs((+im.hh || 0) - (+a.hh || 0)) < 0.05
+          && (!im.fecha || im.fecha === a.fecha_ini);
+        if (!igual) {
+          item.conflicto = {
+            excel: `${im.fecha ? fechaCorta(im.fecha) : 'sin fecha'} · ${im.avance}% · ${fmt1(im.hh)} HH`,
+            app: `${a.fecha_ini ? fechaCorta(a.fecha_ini) : '—'}${a.fecha_fin && a.fecha_fin !== a.fecha_ini ? ' al ' + fechaCorta(a.fecha_fin) : ''} · ${a.avance}% · ${fmt1(a.hh)} HH · ${ja.length} jornada(s)`,
+            fotos: nFotos.get(a.id) || 0, ot: a.ot || ot, desc: a.descripcion, hoja: a.hoja
+          };
+        }
+      }
+      plan.push(item);
+    }
+    // Lo que ya no está en el Excel: se marca (las no programadas creadas en la app se mantienen)
+    existentes.filter(a => libres.has(a.id)).forEach(a => {
+      if (a.fila == null && a.no_programada) return;
+      if (a.fuera_programa) return;
+      plan.push({ accion: 'quitar', id: a.id, hoja: a.hoja, ot: a.ot, descripcion: a.descripcion, hhpAntes: +a.hhp || 0, fotos: nFotos.get(a.id) || 0, conReportes: (appJ.get(a.id) || []).length > 0 });
+    });
+    return plan;
+  }
+
+  function renderPlan() {
+    const plan = S.importacion.plan || [];
+    const m = plan.filter(x => x.accion === 'mantener'), nu = plan.filter(x => x.accion === 'nueva'), q = plan.filter(x => x.accion === 'quitar');
+    const conf = m.filter(x => x.conflicto);
+    const filaArea = ar => {
+      const pa = plan.filter(x => x.hoja === ar);
+      const ma = pa.filter(x => x.accion === 'mantener'), na = pa.filter(x => x.accion === 'nueva'), qa = pa.filter(x => x.accion === 'quitar');
+      const antes = ma.reduce((t, x) => t + x.hhpAntes, 0) + qa.reduce((t, x) => t + x.hhpAntes, 0);
+      const despues = ma.reduce((t, x) => t + (+x.hhp || 0), 0) + na.reduce((t, x) => t + (+x.hhp || 0), 0);
+      const d = despues - antes;
+      const cambHH = ma.filter(x => Math.abs((+x.hhp || 0) - x.hhpAntes) > 0.05).length;
+      const cambTxt = ma.filter(x => x.descCambia || (x.ot && x.otAntes && String(x.ot) !== String(x.otAntes))).length;
+      const cf = ma.filter(x => x.conflicto).length;
+      const hay = na.length || qa.length || cambHH || cambTxt || cf || Math.abs(d) > 0.05;
+      return { ar, hay, html: `<tr class="${hay ? '' : 'text-slate-400'} border-t border-slate-100">
+        <td class="py-1.5 pr-1"><span class="px-1.5 py-0.5 rounded text-[10px] font-black area-${ar}">${ar}</span></td>
+        <td class="text-center font-mono font-bold ${na.length ? 'text-blue-700' : ''}">${na.length ? '+' + na.length : '0'}</td>
+        <td class="text-center font-mono font-bold ${qa.length ? 'text-slate-900' : ''}">${qa.length ? '−' + qa.length : '0'}</td>
+        <td class="text-center font-mono font-bold ${cambHH + cambTxt ? 'text-slate-900' : ''}">${cambHH + cambTxt}</td>
+        <td class="text-center font-mono font-bold ${cf ? 'text-amber-700' : ''}">${cf}</td>
+        <td class="text-right font-mono font-bold whitespace-nowrap">${fmt1(antes)} → ${fmt1(despues)} <span class="${d > 0.05 ? 'text-blue-700' : d < -0.05 ? 'text-rose-700' : 'text-slate-400'}">(${d > 0 ? '+' : ''}${fmt1(d)})</span></td>
+      </tr>` };
+    };
+    const filas = AREAS.map(filaArea);
+    const conCambios = filas.filter(f => f.hay).map(f => f.ar);
+    const opc = x => [['app', 'Mantener app'], ['sumar', 'Sumar ambos'], ...(esMaster() ? [['excel', 'Usar Excel']] : [])]
+      .map(([v, t]) => `<option value="${v}" ${x.decision === v ? 'selected' : ''}>${t}</option>`).join('');
+    $('import-plan').innerHTML = `<div class="space-y-3">
+      <div class="rounded-xl border border-slate-200 p-2.5">
+        <p class="font-black text-slate-900 mb-1">${conCambios.length ? 'Cambios en: ' + conCambios.join(', ') : 'El Excel no trae cambios en el programa.'}</p>
+        <div class="overflow-x-auto"><table class="w-full text-[11px]">
+          <thead><tr class="text-[10px] text-slate-500 font-bold"><th class="text-left">Área</th><th>Nuevas</th><th>Ya no están</th><th>Modificadas</th><th>Conflictos</th><th class="text-right">HH programadas</th></tr></thead>
+          <tbody>${filas.map(f => f.html).join('')}</tbody>
+        </table></div>
+        <p class="text-[10px] text-slate-500 mt-1">Modificadas: cambió la HH programada, la descripción o el N° de OT. Lo reportado en la app y <strong>todas las fotos</strong> se conservan.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200"><p class="font-mono font-black text-emerald-800 text-base">${m.length}</p><p class="text-[10px] font-bold text-emerald-700">se mantienen</p></div>
+        <div class="p-2 rounded-xl bg-blue-50 border border-blue-200"><p class="font-mono font-black text-blue-800 text-base">${nu.length}</p><p class="text-[10px] font-bold text-blue-700">nuevas</p></div>
+        <div class="p-2 rounded-xl bg-slate-100 border border-slate-200"><p class="font-mono font-black text-slate-800 text-base">${q.length}</p><p class="text-[10px] font-bold text-slate-600">ya no están</p></div>
+      </div>
+      ${conf.length ? `<div class="rounded-xl border-2 border-amber-300 bg-amber-50 p-2.5 space-y-2">
+        <p class="font-black text-amber-900">${conf.length} actividad(es) con datos distintos en el Excel y en la app. Elige qué hacer con cada una:</p>
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">${conf.map(x => `<div class="bg-white rounded-xl p-2.5 border border-amber-200 space-y-1.5">
+          <p class="font-extrabold text-slate-900"><span class="px-1.5 py-0.5 rounded text-[10px] area-${x.hoja}">${x.hoja}</span> ${x.conflicto.ot ? 'OT ' + esc(x.conflicto.ot) + ' · ' : ''}${esc(String(x.conflicto.desc).slice(0, 80))}</p>
+          <p class="text-[11px]"><strong class="text-slate-500">Excel:</strong> ${esc(x.conflicto.excel)}</p>
+          <p class="text-[11px]"><strong class="text-emerald-700">App:</strong> ${esc(x.conflicto.app)}${x.conflicto.fotos ? ` · <strong class="text-slate-800">${x.conflicto.fotos} foto(s)</strong>` : ''}</p>
+          <select data-decision="${x.id}" class="w-full px-2 py-2 rounded-lg border border-slate-300 font-bold text-[13px]">${opc(x)}</select>
+        </div>`).join('')}</div>
+        <p class="text-[10px] text-amber-800 font-semibold">"Mantener app": se ignora el dato del Excel. "Sumar ambos": se agrega el dato del Excel como otra jornada (suma HH). "Usar Excel": se reemplazan los datos de la app por los del Excel (solo Master). <strong>Las fotos nunca se borran</strong>: el Excel no trae fotos, por eso quedan unidas al registro del Excel.</p>
+      </div>` : '<p class="text-emerald-700 font-bold">Sin conflictos: lo reportado en la app se conserva tal cual.</p>'}
+      ${q.length ? `<details class="rounded-xl border border-slate-200 p-2.5"><summary class="font-bold text-slate-700 cursor-pointer">Ver las ${q.length} que ya no están en el Excel</summary>
+        <ul class="mt-2 space-y-1 max-h-40 overflow-y-auto">${q.map(x => `<li class="text-[11px]"><span class="px-1.5 py-0.5 rounded text-[10px] area-${x.hoja}">${x.hoja}</span> ${x.ot ? 'OT ' + esc(x.ot) + ' · ' : ''}${esc(String(x.descripcion).slice(0, 70))}${x.conReportes ? ' <strong class="text-amber-700">(tiene reportes' + (x.fotos ? ' y ' + x.fotos + ' foto(s)' : '') + ')</strong>' : ''}</li>`).join('')}</ul>
+        <p class="text-[10px] text-slate-500 mt-1.5">No se borran: quedan marcadas como "Fuera del programa" y no cuentan en el cumplimiento.</p></details>` : ''}
+    </div>`;
   }
 
   async function confirmarImportacion() {
@@ -2330,8 +2502,15 @@
     if (!(n >= 1 && n <= 53)) return toast('Número de semana inválido (1 a 53).', 'error');
     const id = `S${pad(n)}`;
     const existe = S.semanas.some(s => s.id === id);
-    if (existe && !esMaster()) return toast('Solo el usuario Master puede reemplazar una semana ya cargada.', 'error');
-    if (existe && !$('import-replace-ok').checked) return toast('Marca la casilla para confirmar el reemplazo.', 'warn');
+    const modo = existe ? modoImport() : 'nueva';
+    if (modo === 'reemplazar' && !esMaster()) return toast('Solo el usuario Master puede reemplazar una semana ya cargada.', 'error');
+    if (modo === 'reemplazar' && !$('import-replace-ok').checked) return toast('Marca la casilla para confirmar el reemplazo.', 'warn');
+    if (modo === 'actualizar' && (!imp.plan || imp.planId !== id)) return toast('Espera a que termine la comparación.', 'warn');
+    if (modo === 'actualizar') {
+      document.querySelectorAll('#import-plan [data-decision]').forEach(sel => { const it = imp.plan.find(x => x.id === sel.dataset.decision && x.accion === 'mantener'); if (it) it.decision = sel.value; });
+      const borra = imp.plan.filter(x => x.decision === 'excel').length;
+      if (borra && !(await confirmar('Usar datos del Excel', `En ${borra} actividad(es) los datos registrados en la app (fechas, HH, técnicos, avance) se reemplazarán por los del Excel. Las fotos se conservan. ¿Continuar?`, 'Sí, usar Excel'))) return;
+    }
     cerrar('import-modal');
     progreso('Subiendo el Excel original…');
     try {
@@ -2341,11 +2520,22 @@
         contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', upsert: false
       });
       if (eUp) throw eUp;
-      let fotosViejas = [], archivoViejo = null;
-      if (existe) {
-        fotosViejas = (await traerTodo('fotos', q => q.eq('semana_id', id), 'creado_en')).map(f => f.path);
-        archivoViejo = (S.semanas.find(s => s.id === id) || {}).archivo_path;
+      const archivoViejo = existe ? (S.semanas.find(s => s.id === id) || {}).archivo_path : null;
+      if (modo === 'actualizar') {
+        progreso('Actualizando el programa…');
+        const plan = imp.plan.map(x => { const c = Object.assign({}, x); delete c.conflicto; delete c.conReportes; return c; });
+        const { data: r, error } = await sb.rpc('actualizar_semana', { p_semana: { id, programa: imp.file.name, archivo_path: path }, p_plan: plan });
+        if (error) { await sb.storage.from('programas').remove([path]); throw error; }
+        const fotos = (r && r.fotos_borradas) || [];
+        for (let i = 0; i < fotos.length; i += 100) await sb.storage.from('evidencias').remove(fotos.slice(i, i + 100));
+        if (archivoViejo && archivoViejo !== path) await sb.storage.from('programas').remove([archivoViejo]);
+        S.semanaId = id; localStorage.setItem('sgmc_semana', id); S.importacion = null;
+        await cargarBase();
+        toast(`${id} actualizada: ${r.mantenidas} se mantienen, ${r.nuevas} nuevas, ${r.fuera} fuera del programa.`, 'success', 7000);
+        return;
       }
+      let fotosViejas = [];
+      if (existe) fotosViejas = (await traerTodo('fotos', q => q.eq('semana_id', id), 'creado_en')).map(f => f.path);
       progreso(`Guardando ${imp.res.actividades.length} actividades…`);
       const { data: cant, error } = await sb.rpc('cargar_semana', {
         p_semana: { id, numero: n, etiqueta: `Semana ${n}`, programa: imp.file.name, archivo_path: path },
@@ -2353,7 +2543,7 @@
         p_reemplazar: existe
       });
       if (error) { await sb.storage.from('programas').remove([path]); throw error; }
-      if (fotosViejas.length) for (let i = 0; i < fotosViejas.length; i += 100) await sb.storage.from('evidencias').remove(fotosViejas.slice(i, i + 100));
+      for (let i = 0; i < fotosViejas.length; i += 100) await sb.storage.from('evidencias').remove(fotosViejas.slice(i, i + 100));
       if (archivoViejo) await sb.storage.from('programas').remove([archivoViejo]);
       S.semanaId = id; localStorage.setItem('sgmc_semana', id);
       S.importacion = null;
@@ -2374,7 +2564,7 @@
 
   function registrosExport() {
     const cortos = mapaCorto();
-    return S.acts.map(a => {
+    return S.acts.filter(enPrograma).map(a => {
       const js = jornadasDe(a.id);
       const tecs = []; js.forEach(j => (j.tecnicos || []).forEach(t => { const c = cortos.get(String(t).toUpperCase()) || String(t).toUpperCase(); if (!tecs.includes(c)) tecs.push(c); }));
       return {
@@ -2763,8 +2953,18 @@
   // ---------------- USUARIOS ----------------
   const perfilCompleto = p => p && dniValido(p.dni) && (p.nombres || '').trim() && (p.apellidos || '').trim() && (p.puesto || '').trim();
 
+  function sincronizarAreaNuevo() {
+    const r = $('nu-rol').value;
+    const conArea = ['SUPERVISOR', 'TECNICO'].includes(r);
+    $('nu-area').disabled = !conArea;
+    if (r === 'TECNICO' && $('nu-area').value === 'ALL') $('nu-area').value = 'ELEC';
+    if (!conArea) $('nu-area').value = 'ALL';
+    else if ($('nu-area').value === 'ALL' && r === 'TECNICO') $('nu-area').value = 'ELEC';
+  }
+
   async function abrirUsuarios() {
     abrir('users-modal');
+    sincronizarAreaNuevo();
     await renderUsuarios();
   }
 
@@ -2840,7 +3040,7 @@
       });
       if (error) throw error;
       toast(`Usuario "${d.usuario}" creado. Entrégale su usuario y contraseña.`, 'success', 6000);
-      e.target.reset(); $('nu-usuario').dataset.tocado = ''; llenarPuestos($('nu-puesto'), '');
+      e.target.reset(); $('nu-usuario').dataset.tocado = ''; llenarPuestos($('nu-puesto'), ''); $('nu-area').value = 'ELEC'; sincronizarAreaNuevo();
       renderUsuarios();
     } catch (err) { toast(mensajeError(err), 'error', 6000); }
   }
@@ -3092,11 +3292,86 @@
       }
       const ot = (g.ot || g.tag || 'SIN_OT').replace(/[^\w-]/g, '_');
       S.pdf = { doc, nombre: `Reporte_OT_${ot}_${sem.id}_${g.hoja}.pdf` };
-      $('pdf-preview-title').textContent = `Vista Previa · ${S.pdf.nombre}`;
-      $('pdf-preview-frame').src = URL.createObjectURL(doc.output('blob'));
-      abrir('pdf-preview-modal');
+      await mostrarPdf();
     } catch (err) { console.error(err); toast('No se pudo generar el PDF: ' + mensajeError(err), 'error'); }
     finally { progreso(false); }
+  }
+
+  // Vista previa: en computadora se ve el PDF; en celular se dibujan las páginas como imágenes
+  const esCelular = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia('(max-width: 768px)').matches;
+  let pdfjsCargado = null;
+  function cargarPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsCargado) return pdfjsCargado;
+    pdfjsCargado = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; res(window.pdfjsLib); };
+      sc.onerror = () => { pdfjsCargado = null; rej(new Error('No se pudo cargar el visor de PDF')); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsCargado;
+  }
+
+  async function mostrarPdf() {
+    const blob = S.pdf.doc.output('blob');
+    S.pdf.blob = blob;
+    $('pdf-preview-title').textContent = S.pdf.nombre;
+    const puedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], S.pdf.nombre, { type: 'application/pdf' })] }));
+    $('btn-compartir-pdf').classList.toggle('hidden', !puedeCompartir);
+    $('btn-compartir-pdf').classList.toggle('flex', puedeCompartir);
+    const paginas = $('pdf-preview-pages'), frame = $('pdf-preview-frame');
+    if (esCelular()) {
+      frame.classList.add('hidden'); frame.src = 'about:blank';
+      paginas.classList.remove('hidden');
+      paginas.innerHTML = '<p class="text-xs font-bold text-slate-600 p-3">Cargando vista previa…</p>';
+      abrir('pdf-preview-modal');
+      try {
+        const pdfjs = await cargarPdfJs();
+        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+        paginas.innerHTML = '';
+        const ancho = Math.min(paginas.clientWidth - 16, 900);
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const pag = await pdf.getPage(i);
+          const v0 = pag.getViewport({ scale: 1 });
+          const esc_ = (ancho / v0.width) * Math.min(2, window.devicePixelRatio || 1);
+          const vp = pag.getViewport({ scale: esc_ });
+          const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+          c.className = 'w-full h-auto bg-white rounded-lg shadow';
+          await pag.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          paginas.appendChild(c);
+        }
+      } catch (err) {
+        paginas.innerHTML = `<div class="p-4 text-sm font-bold text-slate-700 space-y-3"><p>No se pudo mostrar la vista previa en este celular.</p><p>Usa <strong>Descargar</strong> o <strong>Compartir</strong> para abrir el PDF.</p></div>`;
+      }
+    } else {
+      paginas.classList.add('hidden'); paginas.innerHTML = '';
+      frame.classList.remove('hidden');
+      frame.src = URL.createObjectURL(blob);
+      abrir('pdf-preview-modal');
+    }
+  }
+
+  async function descargarPdf() {
+    if (!S.pdf) return;
+    const standaloneIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) && (window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches);
+    if (standaloneIOS) {
+      // En la app instalada del iPhone la descarga directa no funciona: se abre para guardar desde ahí
+      const url = URL.createObjectURL(S.pdf.blob || S.pdf.doc.output('blob'));
+      window.open(url, '_blank');
+      toast('Se abrió el PDF: usa el botón Compartir del iPhone para guardarlo.', 'info', 6000);
+      return;
+    }
+    S.pdf.doc.save(S.pdf.nombre);
+    toast('PDF descargado.', 'success');
+  }
+
+  async function compartirPdf() {
+    if (!S.pdf) return;
+    try {
+      const file = new File([S.pdf.blob || S.pdf.doc.output('blob')], S.pdf.nombre, { type: 'application/pdf' });
+      await navigator.share({ files: [file], title: S.pdf.nombre });
+    } catch (err) { if (err && err.name !== 'AbortError') toast('No se pudo compartir: ' + mensajeError(err), 'error'); }
   }
 
   // ---------------- EVENTOS ----------------
@@ -3111,13 +3386,14 @@
     $('status-filter').addEventListener('change', () => { S.limiteLista = PAGINA_LISTA; renderLista(); });
     $('excel-input').addEventListener('change', elegirExcel);
     $('personal-input').addEventListener('change', importarPersonal);
-    $('import-week-num-input').addEventListener('input', verificarSemanaExistente);
+    $('import-week-num-input').addEventListener('change', verificarSemanaExistente);
+    document.querySelectorAll('input[name="import-modo"]').forEach(r => r.addEventListener('change', verificarSemanaExistente));
     $('btn-confirm-import').addEventListener('click', confirmarImportacion);
     $('unplanned-form').addEventListener('submit', guardarNP);
     $('daily-report-form').addEventListener('submit', guardarReporte);
     $('new-user-form').addEventListener('submit', crearUsuario);
     $('password-form').addEventListener('submit', guardarClave);
-    $('nu-rol').addEventListener('change', e => { $('nu-area').disabled = !['SUPERVISOR', 'TECNICO'].includes(e.target.value); if (e.target.value === 'TECNICO' && $('nu-area').value === 'ALL') $('nu-area').value = 'ELEC'; });
+    $('nu-rol').addEventListener('change', () => { if (['SUPERVISOR', 'TECNICO'].includes($('nu-rol').value) && $('nu-area').value === 'ALL') $('nu-area').value = 'ELEC'; sincronizarAreaNuevo(); });
     $('rep-photos').addEventListener('change', agregarFotos);
     ['rep-start-time', 'rep-end-time', 'rep-hh-input'].forEach(id => $(id).addEventListener('input', recalcHH));
     $('rep-hh-manual').addEventListener('change', e => { $('rep-hh-input').classList.toggle('hidden', !e.target.checked); if (e.target.checked) $('rep-hh-input').value = recalcHH().hh || ''; recalcHH(); });
@@ -3134,7 +3410,11 @@
 
     document.addEventListener('click', e => {
       const t = e.target.closest('[data-act],[data-open],[data-pdf],[data-area],[data-tab],[data-sub],[data-prog],[data-tec],[data-quitar-foto],[data-borrar-jornada],[data-foto],[data-close],[data-borrar-personal],[data-uclave],[data-uborrar],[data-eliminar-semana],[data-abrir-semana],[data-editar-personal],[data-udatos],[data-borrar-foto]');
-      if (!t) return;
+      if (!t) {
+        const card = e.target.closest('[data-card]');
+        if (card && !e.target.closest('button,a,input,select,label')) abrirReporte(card.dataset.card);
+        return;
+      }
       const d = t.dataset;
       if (d.tec !== undefined) {
         if (t.checked) S.tecnicosSel.add(t.value); else S.tecnicosSel.delete(t.value);
@@ -3184,8 +3464,9 @@
         case 'validar-ot': return validarOT(true);
         case 'devolver-ot': return validarOT(false);
         case 'eliminar-actividad': return eliminarActividad();
-        case 'descargar-pdf': if (S.pdf) { S.pdf.doc.save(S.pdf.nombre); toast('PDF descargado.', 'success'); } return;
-        case 'cerrar-pdf': cerrar('pdf-preview-modal'); $('pdf-preview-frame').src = 'about:blank'; return;
+        case 'descargar-pdf': return descargarPdf();
+        case 'compartir-pdf': return compartirPdf();
+        case 'cerrar-pdf': cerrar('pdf-preview-modal'); $('pdf-preview-frame').src = 'about:blank'; $('pdf-preview-pages').innerHTML = ''; return;
         case 'mas': S.limiteLista += PAGINA_LISTA; return renderLista();
       }
     });
