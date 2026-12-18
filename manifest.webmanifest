@@ -1,0 +1,15 @@
+{
+  "name": "SGMC · Control de Mantenimiento Semanal",
+  "short_name": "SGMC",
+  "description": "Reporte diario de campo, control de HH y seguimiento de OT - Planta Beneficio Nueva",
+  "lang": "es-PE",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "/logo.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}
